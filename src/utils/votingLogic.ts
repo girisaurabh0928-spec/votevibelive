@@ -38,7 +38,7 @@ export function isSafeImageUrl(url: string | null | undefined): boolean {
 export function computeScaledDimensions(
   width: number,
   height: number,
-  maxDimension = 720,
+  maxDimension = 600,
 ): { width: number; height: number } {
   const safeW = Math.max(1, Math.round(width));
   const safeH = Math.max(1, Math.round(height));

@@ -56,7 +56,23 @@ export function saveAppState(state: AppState): boolean {
     window.localStorage.setItem(STATE_KEY, JSON.stringify(state));
     return true;
   } catch {
-    return false;
+    // Quota fallback: keep slim contestant metadata cached so returning visitors still paint in 0ms
+    try {
+      const slimState: AppState = {
+        ...state,
+        votes: state.votes.slice(0, 60),
+        referralVisits: state.referralVisits.slice(0, 60),
+        contestants: state.contestants.map((c) =>
+          c.photoUrl && c.photoUrl.startsWith('data:') && c.photoUrl.length > 80_000
+            ? { ...c, photoUrl: null }
+            : c,
+        ),
+      };
+      window.localStorage.setItem(STATE_KEY, JSON.stringify(slimState));
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
@@ -71,10 +87,10 @@ export function clearAppState(): AppState {
 }
 
 /**
- * Compresses an uploaded image File on an offscreen HTML5 Canvas to max 720px
- * in WebP (0.78 quality), automatically falling back to JPEG (0.78 quality) when unsupported.
+ * Compresses an uploaded image File on an offscreen HTML5 Canvas to max 600px
+ * in WebP (0.72 quality), automatically falling back to JPEG (0.72 quality) when unsupported.
  */
-export async function compressImageToDataUrl(file: File, maxDimension = 720, quality = 0.78): Promise<string> {
+export async function compressImageToDataUrl(file: File, maxDimension = 600, quality = 0.72): Promise<string> {
   if (file.size > 6 * 1024 * 1024) {
     throw new Error('FILE_TOO_LARGE');
   }

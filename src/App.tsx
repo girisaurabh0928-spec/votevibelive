@@ -3,18 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, CalendarDays, Camera, Crown, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdSlot } from './components/AdSlot';
 import { AdminPanel } from './components/AdminPanel';
 import { ContestantGrid } from './components/ContestantGrid';
-import { HeroScene3D } from './components/HeroScene3D';
+import { DeferredHeroGlobe, DeferredPrizeCoin } from './components/Deferred3D';
 import { InfoSections } from './components/InfoSections';
 import { Navbar } from './components/Navbar';
 import { PodiumAndLeaderboard } from './components/PodiumAndLeaderboard';
-import { PrizeCoin3D } from './components/PrizeCoin3D';
 import { UploadModal } from './components/UploadModal';
 import { VoteSpotlight } from './components/VoteSpotlight';
 import { translations } from './data/translations';
@@ -66,8 +63,6 @@ import {
   slugifyContestantId,
   STARTING_VOTE_POINTS,
 } from './utils/votingLogic';
-
-gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const [lang, setLang] = useState<Language>(() => loadLanguage());
@@ -267,22 +262,6 @@ export default function App() {
       window.removeEventListener('pointermove', handleMove);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, []);
-
-  // Subtle GSAP entrance choreography without hiding content from DOM
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-stagger', {
-        y: 18,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      });
-    }, pageRef);
-    return () => ctx.revert();
   }, []);
 
   const realPhotoCount = useMemo(() => countRealUserEntries(state.contestants), [state.contestants]);
@@ -738,10 +717,10 @@ export default function App() {
                     </p>
                   </div>
 
-                  {/* Right 3D WebGL Globe + Crown + $100 Medallion Column */}
+                  {/* Right 3D WebGL Globe + Crown + $100 Medallion Column (idle-deferred) */}
                   <div className="relative lg:col-span-5">
                     <div className="relative mx-auto h-[380px] w-full max-w-[460px] sm:h-[460px]">
-                      <HeroScene3D />
+                      <DeferredHeroGlobe />
                     </div>
                     <p className="mt-1 text-center text-xs text-slate-500">{copy.hero.sceneHint}</p>
                   </div>
@@ -786,7 +765,7 @@ export default function App() {
                 <div className="glass-surface-gold overflow-hidden rounded-3xl p-6 sm:p-10">
                   <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
                     <div className="lg:col-span-5 flex flex-col items-center justify-center">
-                      <PrizeCoin3D prizeAmountUsd={state.settings.prizeAmountUsd} />
+                      <DeferredPrizeCoin prizeAmountUsd={state.settings.prizeAmountUsd} />
                       <p className="mt-2 text-xs text-amber-100/70">{copy.vault.coinCaption}</p>
                     </div>
 

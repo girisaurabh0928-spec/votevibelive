@@ -207,11 +207,11 @@ test('mergeContestantsWithOpenSlots pads 6 demos to 15 slots and shrinks open sl
   assert.equal(mergedWithSeven[6].id, 'luna-seattle');
 });
 
-test('computeScaledDimensions caps largest edge at 720px while preserving aspect ratio and avoiding upscale', () => {
-  assert.deepEqual(computeScaledDimensions(1440, 1080, 720), { width: 720, height: 540 });
-  assert.deepEqual(computeScaledDimensions(1080, 1920, 720), { width: 405, height: 720 });
-  assert.deepEqual(computeScaledDimensions(480, 360, 720), { width: 480, height: 360 });
-  assert.deepEqual(computeScaledDimensions(0, 0, 720), { width: 1, height: 1 });
+test('computeScaledDimensions defaults to 600px max edge while preserving aspect ratio and avoiding upscale', () => {
+  assert.deepEqual(computeScaledDimensions(1200, 900), { width: 600, height: 450 });
+  assert.deepEqual(computeScaledDimensions(900, 1200), { width: 450, height: 600 });
+  assert.deepEqual(computeScaledDimensions(480, 360), { width: 480, height: 360 });
+  assert.deepEqual(computeScaledDimensions(0, 0), { width: 1, height: 1 });
 });
 
 test('getAdaptiveParticleCount lowers particles on mobile viewports (< 768px)', () => {

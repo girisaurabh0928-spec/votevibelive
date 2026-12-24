@@ -568,14 +568,19 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
       pointerY = Math.max(-1, Math.min(1, ny));
     };
 
+    let resizeRaf = 0;
     const handleResize = () => {
-      if (disposed || !mountRef.current) return;
-      const w = Math.max(mountRef.current.clientWidth, 300);
-      const h = Math.max(mountRef.current.clientHeight, 300);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setSize(w, h);
+      if (resizeRaf || disposed) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (disposed || !mountRef.current) return;
+        const w = Math.max(mountRef.current.clientWidth, 300);
+        const h = Math.max(mountRef.current.clientHeight, 300);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(w, h);
+      });
     };
 
     const handleContextLost = (ev: Event) => {
@@ -684,7 +689,7 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     if (!isMobileViewport) {
       window.addEventListener('pointermove', handlePointerMove, { passive: true });
     }
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
     document.addEventListener('visibilitychange', handleVisibility);
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
 
@@ -697,6 +702,7 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     return () => {
       disposed = true;
       stopLoop();
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       io?.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', handleResize);
@@ -714,6 +720,7 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
           }
         }
       });
+      scene.environment?.dispose();
       earthTex.dispose();
       medallionTex.dispose();
       renderer.dispose();

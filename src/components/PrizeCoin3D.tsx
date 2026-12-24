@@ -218,14 +218,19 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
       tiltY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.5;
     };
 
+    let resizeRaf = 0;
     const handleResize = () => {
-      if (disposed || !mountRef.current) return;
-      const nw = Math.max(mountRef.current.clientWidth, 220);
-      const nh = Math.max(mountRef.current.clientHeight, 220);
-      camera.aspect = nw / nh;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setSize(nw, nh);
+      if (resizeRaf || disposed) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (disposed || !mountRef.current) return;
+        const nw = Math.max(mountRef.current.clientWidth, 220);
+        const nh = Math.max(mountRef.current.clientHeight, 220);
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(nw, nh);
+      });
     };
 
     function afterDraw(cb: () => void) {
@@ -312,7 +317,7 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
     }
 
     container.addEventListener('pointermove', handleMove, { passive: true });
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
     document.addEventListener('visibilitychange', handleVisibility);
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -328,6 +333,7 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
     return () => {
       disposed = true;
       stopLoop();
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       io?.disconnect();
       container.removeEventListener('pointermove', handleMove);
       window.removeEventListener('resize', handleResize);
@@ -340,6 +346,7 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
           else m.material?.dispose();
         }
       });
+      scene.environment?.dispose();
       faceTex.dispose();
       renderer.dispose();
     };
