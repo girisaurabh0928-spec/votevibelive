@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "Contestant": {
+      "title": "Contestant",
+      "description": "A VoteVibeLive competition entry or clearly labeled demo profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "slotNumber": { "type": "number" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 45 },
+        "category": {
+          "type": "string",
+          "enum": ["cutest-pets", "best-creators", "streetwear", "photography", "gaming", "talent"]
+        },
+        "bio": { "type": "string", "minLength": 10, "maxLength": 180 },
+        "photoUrl": { "type": "string", "maxLength": 750000 },
+        "votes": { "type": "number" },
+        "recentVotes": { "type": "number" },
+        "referrals": { "type": "number" },
+        "shares": { "type": "number" },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected", "hidden"] },
+        "isDemo": { "type": "boolean" },
+        "isOpenSlot": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "suspiciousCount": { "type": "number" },
+        "accentTone": { "type": "string", "enum": ["gold", "violet", "blue"] }
+      },
+      "required": ["id", "slotNumber", "name", "city", "category", "bio", "votes", "referrals", "shares", "status", "isDemo", "isOpenSlot", "createdAt"]
+    },
+    "VoteRecord": {
+      "title": "VoteRecord",
+      "description": "Individual vote audit record tracked for integrity review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "contestantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "voterToken": { "type": "string", "maxLength": 64 },
+        "source": { "type": "string", "enum": ["direct", "referral"] },
+        "flagged": { "type": "boolean" },
+        "flagReason": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["id", "contestantId", "timestamp", "voterToken", "source", "flagged"]
+    },
+    "ReferralVisit": {
+      "title": "ReferralVisit",
+      "description": "Shared-link referral visit tracked from ?id=CONTESTANT_ID links.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "contestantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "refTag": { "type": "string", "maxLength": 32 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "language": { "type": "string", "enum": ["en", "hi"] }
+      },
+      "required": ["id", "contestantId", "refTag", "timestamp", "language"]
+    }
+  },
+  "firestore": {
+    "/contestants/{contestantId}": {
+      "schema": { "$ref": "#/entities/Contestant" },
+      "description": "Competition entries and demo profiles synced in real time."
+    },
+    "/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/VoteRecord" },
+      "description": "Vote audit log records for integrity review."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralVisit" },
+      "description": "Referral visit analytics from shared contestant URLs."
+    },
+    "/config/{docId}": {
+      "schema": "ConfigDocument",
+      "description": "Competition settings (`competition`) and ad placement configurations (`adSlots`)."
+    }
+  }
+}

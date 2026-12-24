@@ -11,6 +11,7 @@ import {
   filterContestants,
   getRisingContenders,
   isSafeImageUrl,
+  mergeContestantsWithOpenSlots,
   rankContestants,
   validateEntryInput,
 } from './votingLogic';
@@ -130,4 +131,29 @@ test('evaluateVoteSuspicion flags rapid bursts from the same token', () => {
   const res = evaluateVoteSuspicion(recentVotes, 'entry-5', 'tok-abc', now);
   assert.equal(res.flagged, true);
   assert.ok(res.reason);
+});
+
+test('mergeContestantsWithOpenSlots pads 6 demos to 15 slots and shrinks open slots as entries join', () => {
+  const demoOnly = INITIAL_CONTESTANTS.filter((c) => !c.isOpenSlot);
+  assert.equal(demoOnly.length, 6);
+
+  const mergedInitial = mergeContestantsWithOpenSlots(demoOnly, 15);
+  assert.equal(mergedInitial.length, 15);
+  assert.equal(mergedInitial.filter((c) => !c.isOpenSlot).length, 6);
+  assert.equal(mergedInitial.filter((c) => c.isOpenSlot).length, 9);
+  assert.equal(mergedInitial[0].slotNumber, 1);
+  assert.equal(mergedInitial[14].slotNumber, 15);
+
+  const seventh = {
+    ...demoOnly[0],
+    id: 'luna-seattle',
+    slotNumber: 7,
+    name: 'Luna',
+    isDemo: false,
+  };
+  const mergedWithSeven = mergeContestantsWithOpenSlots([...demoOnly, seventh], 15);
+  assert.equal(mergedWithSeven.length, 15);
+  assert.equal(mergedWithSeven.filter((c) => !c.isOpenSlot).length, 7);
+  assert.equal(mergedWithSeven.filter((c) => c.isOpenSlot).length, 8);
+  assert.equal(mergedWithSeven[6].id, 'luna-seattle');
 });

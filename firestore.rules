@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// Reference Firestore Security Rules for VoteVibeLive (`votevibelive` project).
+// Apply and review these rules in Firebase Console -> Firestore Database -> Rules.
+// Note: For strict anti-cheat vote limits and admin-only mutations before a real
+// public prize contest, enforce vote submission via Cloud Functions and add
+// verified Firebase Auth admin UIDs to `/admins/{uid}`.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['cutest-pets', 'best-creators', 'streetwear', 'photography', 'gaming', 'talent'];
+    }
+
+    function isValidContestant(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 45
+        && isValidCategory(data.category)
+        && data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 180
+        && data.votes is int && data.votes >= 0
+        && data.recentVotes is int && data.recentVotes >= 0
+        && data.referrals is int && data.referrals >= 0
+        && data.shares is int && data.shares >= 0
+        && data.status in ['approved', 'pending', 'rejected', 'hidden']
+        && data.isDemo is bool
+        && data.isOpenSlot is bool;
+    }
+
+    // Public read of contestants; visitors may submit new entries or increment counters by +1.
+    // Restrict delete/status moderation to admins for production launches.
+    match /contestants/{contestantId} {
+      allow read: if true;
+      allow create: if isValidId(contestantId) && isValidContestant(request.resource.data);
+      allow update: if isValidId(contestantId) && (
+        isAdmin() ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes', 'recentVotes', 'suspiciousCount']) &&
+          request.resource.data.votes == resource.data.votes + 1
+        ) ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shares']) &&
+          request.resource.data.shares == resource.data.shares + 1
+        ) ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['referrals']) &&
+          request.resource.data.referrals == resource.data.referrals + 1
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Vote audit log: append-only for public visitors, reviewable by admins.
+    match /votes/{voteId} {
+      allow read: if isAdmin();
+      allow create: if isValidId(voteId)
+        && request.resource.data.keys().hasAll(['id', 'contestantId', 'timestamp', 'voterToken', 'source', 'flagged'])
+        && request.resource.data.contestantId is string
+        && isValidId(request.resource.data.contestantId)
+        && request.resource.data.source in ['direct', 'referral']
+        && request.resource.data.flagged is bool;
+      allow update, delete: if isAdmin();
+    }
+
+    // Referral visits: append-only from shared links, readable by admins.
+    match /referrals/{referralId} {
+      allow read: if isAdmin();
+      allow create: if isValidId(referralId)
+        && request.resource.data.keys().hasAll(['id', 'contestantId', 'refTag', 'timestamp', 'language'])
+        && request.resource.data.language in ['en', 'hi'];
+      allow update, delete: if isAdmin();
+    }
+
+    // Public read of competition config & ad slot config; updates for visit count or admin.
+    match /config/{docId} {
+      allow read: if docId in ['competition', 'adSlots'];
+      allow create, update: if docId == 'competition' && (
+        isAdmin() ||
+        request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['totalVisits'])
+      );
+      allow write: if isAdmin() && docId in ['competition', 'adSlots'];
+    }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

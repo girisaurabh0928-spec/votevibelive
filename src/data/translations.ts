@@ -281,6 +281,8 @@ export interface TranslationDict {
     flagCleared: string;
     adUpdated: string;
     localReset: string;
+    syncFallback: string;
+    photoStorageNote: string;
   };
 }
 
@@ -440,9 +442,9 @@ export const translations: Record<Language, TranslationDict> = {
           body: 'Submissions must be respectful, safe for all audiences, and free of copyright violations. Administrators may hide or remove entries that violate guidelines.',
         },
       ],
-      backendNoticeTitle: 'Local Preview Storage Notice',
+      backendNoticeTitle: 'Firebase Firestore & Security Notice',
       backendNoticeBody:
-        'Firebase cloud setup was declined for this workspace, so entries, votes, referrals, and admin changes persist locally in your browser via localStorage. Browser-only voting limits are not tamper-proof; connect Firebase Authentication, Cloud Firestore, Firebase Storage, and server-side validation before opening a real public prize competition.',
+        'VoteVibeLive is connected to Cloud Firestore project "votevibelive" for real-time entries, votes, referrals, and settings sync (with localStorage cache fallback if offline or blocked by rules). Before launching a real public prize contest, apply the reference /firestore.rules in your Firebase Console, restrict admin writes with Firebase Auth UIDs, and enforce vote limits server-side via Cloud Functions.',
     },
     faq: {
       kicker: 'FAQ',
@@ -489,7 +491,7 @@ export const translations: Record<Language, TranslationDict> = {
       referralsText: 'referrals',
       sharesText: 'shares',
       localLimitNote:
-        'Browser-local vote cooldown is active in this preview. Production contests require server-side verification.',
+        'Votes sync live to Firebase Firestore with a browser cooldown check. Production contests require server-side vote validation.',
       shareMessageTemplate:
         'Vote for {name} ({city}) in VoteVibeLive ({category})! Help climb the global leaderboard for the $100 USD championship:',
     },
@@ -505,7 +507,7 @@ export const translations: Record<Language, TranslationDict> = {
       bioLabel: 'Short Tagline or Bio',
       bioPlaceholder: 'Tell voters what makes this entry stand out.',
       photoLabel: 'Entry Photo',
-      photoHint: 'PNG, JPG, or WebP. Automatically resized cleanly for browser preview storage.',
+      photoHint: 'PNG, JPG, or WebP. Uploaded to Firebase Storage (or compact fallback if bucket rules block uploads).',
       choosePhoto: 'Upload Photo',
       removePhoto: 'Remove',
       submit: 'Publish Free Entry',
@@ -515,7 +517,7 @@ export const translations: Record<Language, TranslationDict> = {
       validationBio: 'Please write a short bio between 10 and 180 characters.',
       validationPhotoSize: 'Photo file is too large. Choose an image under 6 MB.',
       localPreviewNote:
-        'Saved locally in your browser in this preview mode. Connect Firebase Storage & Firestore for cross-device uploads.',
+        'Entries and photos sync in real time to Firebase Firestore (project "votevibelive") with automatic local cache fallback if rules deny access.',
       successToast: 'Your entry is now live in the voting grid.',
     },
     admin: {
@@ -524,7 +526,7 @@ export const translations: Record<Language, TranslationDict> = {
       close: 'Close Admin',
       lock: 'Lock Console',
       previewBanner:
-        'Local preview admin gate (Firebase setup was declined). Your passcode is hashed in localStorage using SHA-256. Connect Firebase Auth + Firestore Security Rules before public deployment.',
+        'Connected to Firebase Firestore ("votevibelive") for real-time sync. This console gate currently uses a local SHA-256 passcode; enable Firebase Auth admin UIDs and publish /firestore.rules in your Firebase Console before public launch.',
       setupTitle: 'First-Run Admin Setup',
       setupBody:
         'No admin passcode exists yet in this browser. Create a local passcode (minimum 6 characters) to unlock the Admin Console.',
@@ -590,9 +592,9 @@ export const translations: Record<Language, TranslationDict> = {
         adsterra: 'Adsterra',
       },
       adUnitPlaceholder: 'Unit / Zone ID (optional)',
-      firebaseGuideTitle: 'Ready to upgrade to Firebase?',
+      firebaseGuideTitle: 'Firebase Security Checklist ("votevibelive")',
       firebaseGuideBody:
-        'For live public launches: enable Firebase Auth (Google Sign-In for admins only), Cloud Firestore with server-validated vote limits (e.g. via Cloud Functions), and Firebase Storage rules restricting upload MIME types and file sizes.',
+        'Firestore is connected for real-time entries, votes, referrals, settings, and ad configs. Next steps in Firebase Console: review & publish /firestore.rules, add admin UIDs under /admins/{uid}, configure Storage MIME/size rules, and move vote-limit enforcement to Cloud Functions.',
     },
     ads: {
       label: 'Advertisement',
@@ -632,6 +634,8 @@ export const translations: Record<Language, TranslationDict> = {
       flagCleared: 'Suspicious vote flag cleared.',
       adUpdated: 'Ad placement configuration saved.',
       localReset: 'Local preview data reset.',
+      syncFallback: 'Firestore sync unavailable — using local cache until Console rules allow access.',
+      photoStorageNote: 'Saved photo with compact fallback (configure Firebase Storage rules for full CDN uploads).',
     },
   },
   hi: {
@@ -788,9 +792,9 @@ export const translations: Record<Language, TranslationDict> = {
           body: 'सभी प्रविष्टियाँ सम्मानजनक और कॉपीराइट-मुक्त होनी चाहिए। नियमों का उल्लंघन करने वाली प्रविष्टियाँ एडमिन द्वारा छिपाई या हटाई जा सकती हैं।',
         },
       ],
-      backendNoticeTitle: 'लोकल प्रीव्यू स्टोरेज सूचना',
+      backendNoticeTitle: 'Firebase Firestore और सुरक्षा सूचना',
       backendNoticeBody:
-        'इस वर्कस्पेस में Firebase सेटअप अस्वीकार किया गया था, इसलिए प्रविष्टियाँ, वोट, रेफ़रल और एडमिन बदलाव आपके ब्राउज़र के localStorage में सुरक्षित हैं। केवल ब्राउज़र-आधारित सीमाएँ सुरक्षित नहीं मानी जा सकतीं; वास्तविक सार्वजनिक पुरस्कार प्रतियोगिता से पहले Firebase Auth, Firestore, Storage और सर्वर-साइड सत्यापन जोड़ें।',
+        'VoteVibeLive रीयल-टाइम प्रविष्टियों, वोट, रेफ़रल और सेटिंग्स सिंक के लिए Cloud Firestore प्रोजेक्ट "votevibelive" से जुड़ा है (ऑफ़लाइन या नियम अवरोध होने पर localStorage कैश फ़ॉलबैक सक्रिय रहता है)। सार्वजनिक पुरस्कार लॉन्च से पहले Firebase Console में /firestore.rules लागू करें, Firebase Auth UID से एडमिन अधिकार सीमित करें और Cloud Functions द्वारा सर्वर-साइड वोट सीमाएँ सेट करें।',
     },
     faq: {
       kicker: 'सामान्य प्रश्न',
@@ -837,7 +841,7 @@ export const translations: Record<Language, TranslationDict> = {
       referralsText: 'रेफ़रल',
       sharesText: 'शेयर',
       localLimitNote:
-        'इस प्रीव्यू में ब्राउज़र-लोकल वोट कूलडाउन सक्रिय है। वास्तविक प्रतियोगिता के लिए सर्वर-साइड जांच आवश्यक है।',
+        'वोट ब्राउज़र कूलडाउन जांच के साथ Firebase Firestore में लाइव सिंक होते हैं। वास्तविक प्रतियोगिता के लिए सर्वर-साइड जांच आवश्यक है।',
       shareMessageTemplate:
         'VoteVibeLive ({category}) में {name} ({city}) को वोट दें! $100 USD चैंपियनशिप लीडरबोर्ड में आगे बढ़ने में मदद करें:',
     },
@@ -853,7 +857,7 @@ export const translations: Record<Language, TranslationDict> = {
       bioLabel: 'संक्षिप्त विवरण',
       bioPlaceholder: 'दर्शकों को बताएँ कि आपकी प्रविष्टि क्यों खास है।',
       photoLabel: 'प्रविष्टि फ़ोटो',
-      photoHint: 'PNG, JPG, या WebP। ब्राउज़र प्रीव्यू स्टोरेज के लिए अपने आप रीसाइज़ होती है।',
+      photoHint: 'PNG, JPG, या WebP। Firebase Storage में अपलोड होती है (नियम अवरोध पर कॉम्पैक्ट फ़ॉलबैक)।',
       choosePhoto: 'फ़ोटो अपलोड करें',
       removePhoto: 'हटाएँ',
       submit: 'मुफ़्त प्रविष्टि प्रकाशित करें',
@@ -863,7 +867,7 @@ export const translations: Record<Language, TranslationDict> = {
       validationBio: 'कृपया 10 से 180 अक्षरों का संक्षिप्त विवरण लिखें।',
       validationPhotoSize: 'फ़ोटो फ़ाइल बहुत बड़ी है। 6 MB से छोटी छवि चुनें।',
       localPreviewNote:
-        'इस प्रीव्यू मोड में प्रविष्टि आपके ब्राउज़र में लोकल सेव होती है। सभी डिवाइस पर सिंक के लिए Firebase जोड़ें।',
+        'प्रविष्टियाँ और फ़ोटो रीयल-टाइम में Firebase Firestore ("votevibelive") से सिंक होती हैं (नियम अवरोध होने पर लोकल कैश फ़ॉलबैक)।',
       successToast: 'आपकी प्रविष्टि अब वोटिंग ग्रिड में लाइव है।',
     },
     admin: {
@@ -872,7 +876,7 @@ export const translations: Record<Language, TranslationDict> = {
       close: 'एडमिन बंद करें',
       lock: 'कंसोल लॉक करें',
       previewBanner:
-        'लोकल प्रीव्यू एडमिन गेट (Firebase सेटअप अस्वीकार किया गया था)। पासकोड SHA-256 से localStorage में हैश किया जाता है। लाइव लॉन्च से पहले Firebase Auth और Firestore नियम जोड़ें।',
+        'रीयल-टाइम सिंक के लिए Firebase Firestore ("votevibelive") से जुड़ा है। यह कंसोल अभी लोकल SHA-256 पासकोड उपयोग करता है; सार्वजनिक लॉन्च से पहले Firebase Console में Firebase Auth एडमिन UID और /firestore.rules लागू करें।',
       setupTitle: 'पहली बार एडमिन सेटअप',
       setupBody: 'इस ब्राउज़र में अभी कोई एडमिन पासकोड नहीं है। कंसोल खोलने के लिए नया पासकोड (कम से कम 6 अक्षर) बनाएँ।',
       setupPlaceholder: 'पासकोड बनाएँ (6+ अक्षर)',
@@ -937,9 +941,9 @@ export const translations: Record<Language, TranslationDict> = {
         adsterra: 'Adsterra',
       },
       adUnitPlaceholder: 'यूनिट / ज़ोन ID (वैकल्पिक)',
-      firebaseGuideTitle: 'Firebase में अपग्रेड करने के लिए तैयार?',
+      firebaseGuideTitle: 'Firebase सुरक्षा चेकलिस्ट ("votevibelive")',
       firebaseGuideBody:
-        'लाइव लॉन्च के लिए Firebase Auth (केवल एडमिन Google साइन-इन), Cloud Firestore (सर्वर-सत्यापित वोट सीमाओं के साथ), और Firebase Storage नियम सक्षम करें।',
+        'प्रविष्टियाँ, वोट, रेफ़रल, सेटिंग्स और विज्ञापन कॉन्फ़िग Firestore से जुड़े हैं। अगले कदम: Firebase Console में /firestore.rules प्रकाशित करें, /admins/{uid} जोड़ें, Storage नियम सेट करें और वोट सीमाएँ Cloud Functions में ले जाएँ।',
     },
     ads: {
       label: 'विज्ञापन',
@@ -979,6 +983,8 @@ export const translations: Record<Language, TranslationDict> = {
       flagCleared: 'संदिग्ध वोट फ़्लैग हटा दिया गया।',
       adUpdated: 'विज्ञापन स्लॉट सेटिंग सेव हो गई।',
       localReset: 'लोकल प्रीव्यू डेटा रीसेट हुआ।',
+      syncFallback: 'Firestore सिंक उपलब्ध नहीं — Console नियम मिलने तक लोकल कैश सक्रिय है।',
+      photoStorageNote: 'फ़ोटो कॉम्पैक्ट फ़ॉलबैक में सेव हुई (CDN अपलोड के लिए Storage नियम सेट करें)।',
     },
   },
 };

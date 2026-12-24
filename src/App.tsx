@@ -18,6 +18,7 @@ import { PrizeCoin3D } from './components/PrizeCoin3D';
 import { UploadModal } from './components/UploadModal';
 import { VotingModal } from './components/VotingModal';
 import { translations } from './data/translations';
+import { testFirestoreConnection } from './firebase';
 import type {
   AdSlotConfig,
   AppState,
@@ -26,7 +27,27 @@ import type {
   Contestant,
   EntrySubmissionInput,
   Language,
+  ReferralVisit,
+  VoteRecord,
 } from './types';
+import {
+  castLiveVote,
+  clearVoteFlagInFirestore,
+  incrementTotalVisits,
+  patchContestant,
+  removeContestant,
+  saveAdSlots,
+  saveCompetitionSettings,
+  saveContestantEntry,
+  subscribeAdSlots,
+  subscribeCompetitionSettings,
+  subscribeContestants,
+  subscribeReferrals,
+  subscribeVotes,
+  trackLiveReferral,
+  trackLiveShare,
+  uploadContestantPhoto,
+} from './utils/firestoreSync';
 import { clearAppState, loadAppState, loadLanguage, saveAppState, saveLanguage } from './utils/storage';
 import {
   canCastVote,
@@ -36,6 +57,7 @@ import {
   formatDisplayDate,
   formatVoteCount,
   getRisingContenders,
+  mergeContestantsWithOpenSlots,
   rankContestants,
   slugifyContestantId,
 } from './utils/votingLogic';
@@ -56,6 +78,9 @@ export default function App() {
   const pointerGlowRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const visitTrackedRef = useRef(false);
+  const deepLinkHandledRef = useRef(false);
+  const syncErrorShownRef = useRef(false);
 
   const copy = translations[lang];
 
@@ -65,13 +90,26 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
   };
 
+  const notifySyncFallback = () => {
+    if (syncErrorShownRef.current) return;
+    syncErrorShownRef.current = true;
+    notify(copy.toasts.syncFallback);
+  };
+
+  // Cleanup toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   // Persist language preference
   useEffect(() => {
     saveLanguage(lang);
     document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
   }, [lang]);
 
-  // Persist application state safely
+  // Persist application state safely as fast cache & offline fallback
   useEffect(() => {
     saveAppState(state);
   }, [state]);
@@ -82,44 +120,115 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Track real page visit and handle shareable ?id=CONTESTANT_ID deep link
+  // Connect to Firebase Firestore for real-time sync (auto-seeds 6 demo entries if empty)
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const sharedId = params.get('id');
-    const refTag = params.get('ref') || 'direct-link';
+    let active = true;
 
-    setState((prev) => {
-      const nextVisits = prev.settings.totalVisits + 1;
-      if (sharedId) {
-        const match = prev.contestants.find((c) => c.id === sharedId && !c.isOpenSlot);
-        if (match) {
-          setSelectedContestantId(match.id);
-          return {
-            ...prev,
-            settings: { ...prev.settings, totalVisits: nextVisits },
-            referralVisits: [
-              {
-                id: `ref-${Date.now().toString(36)}`,
-                contestantId: match.id,
-                refTag: refTag.slice(0, 24),
-                timestamp: new Date().toISOString(),
-                language: lang,
-              },
-              ...prev.referralVisits.slice(0, 299),
-            ],
-            contestants: prev.contestants.map((c) =>
-              c.id === match.id ? { ...c, referrals: c.referrals + 1 } : c,
-            ),
-          };
-        }
-      }
-      return {
-        ...prev,
-        settings: { ...prev.settings, totalVisits: nextVisits },
-      };
+    void testFirestoreConnection().then((res) => {
+      if (!active || res.ok) return;
+      notifySyncFallback();
     });
+
+    const handleSyncError = () => {
+      if (!active) return;
+      notifySyncFallback();
+    };
+
+    const unsubContestants = subscribeContestants((liveDocs) => {
+      if (!active) return;
+      setState((prev) => ({
+        ...prev,
+        contestants: mergeContestantsWithOpenSlots(liveDocs, 15),
+      }));
+    }, handleSyncError);
+
+    const unsubVotes = subscribeVotes((liveVotes) => {
+      if (!active) return;
+      setState((prev) => ({
+        ...prev,
+        votes: liveVotes,
+      }));
+    }, handleSyncError);
+
+    const unsubReferrals = subscribeReferrals((liveReferrals) => {
+      if (!active) return;
+      setState((prev) => ({
+        ...prev,
+        referralVisits: liveReferrals,
+      }));
+    }, handleSyncError);
+
+    const unsubSettings = subscribeCompetitionSettings((liveSettings) => {
+      if (!active) return;
+      setState((prev) => ({
+        ...prev,
+        settings: liveSettings,
+      }));
+    }, handleSyncError);
+
+    const unsubAds = subscribeAdSlots((liveSlots) => {
+      if (!active) return;
+      setState((prev) => ({
+        ...prev,
+        adSlots: liveSlots,
+      }));
+    }, handleSyncError);
+
+    return () => {
+      active = false;
+      unsubContestants();
+      unsubVotes();
+      unsubReferrals();
+      unsubSettings();
+      unsubAds();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Track real page visit once per mount
+  useEffect(() => {
+    if (visitTrackedRef.current) return;
+    visitTrackedRef.current = true;
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, totalVisits: prev.settings.totalVisits + 1 },
+    }));
+    void incrementTotalVisits();
+  }, []);
+
+  // Handle shareable ?id=CONTESTANT_ID deep link once matching contestant is available
+  useEffect(() => {
+    if (deepLinkHandledRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const sharedId = params.get('id');
+    if (!sharedId) {
+      deepLinkHandledRef.current = true;
+      return;
+    }
+
+    const match = state.contestants.find((c) => c.id === sharedId && !c.isOpenSlot);
+    if (!match) return;
+
+    deepLinkHandledRef.current = true;
+    const refTag = (params.get('ref') || 'direct-link').slice(0, 24);
+    const visit: ReferralVisit = {
+      id: `ref-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      contestantId: match.id,
+      refTag,
+      timestamp: new Date().toISOString(),
+      language: lang,
+    };
+
+    setSelectedContestantId(match.id);
+    setState((prev) => ({
+      ...prev,
+      referralVisits: [visit, ...prev.referralVisits.slice(0, 299)],
+      contestants: prev.contestants.map((c) =>
+        c.id === match.id ? { ...c, referrals: c.referrals + 1 } : c,
+      ),
+    }));
+    void trackLiveReferral(match.id, visit);
+  }, [state.contestants, lang]);
 
   // Subtle mouse-following spatial light aura (compositor-only transform)
   useEffect(() => {
@@ -191,6 +300,15 @@ export default function App() {
 
     const nowIso = new Date().toISOString();
     const suspicion = evaluateVoteSuspicion(state.votes, contestant.id, state.voterToken);
+    const voteRecord: VoteRecord = {
+      id: `vote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      contestantId: contestant.id,
+      timestamp: nowIso,
+      voterToken: state.voterToken,
+      source: new URLSearchParams(window.location.search).get('id') === contestant.id ? 'referral' : 'direct',
+      flagged: suspicion.flagged,
+      ...(suspicion.reason ? { flagReason: suspicion.reason } : {}),
+    };
 
     setState((prev) => ({
       ...prev,
@@ -208,21 +326,16 @@ export default function App() {
         ...prev.lastVotedByContestant,
         [contestant.id]: nowIso,
       },
-      votes: [
-        {
-          id: `vote-${Date.now().toString(36)}`,
-          contestantId: contestant.id,
-          timestamp: nowIso,
-          voterToken: prev.voterToken,
-          source: new URLSearchParams(window.location.search).get('id') === contestant.id ? 'referral' : 'direct',
-          flagged: suspicion.flagged,
-          flagReason: suspicion.reason,
-        },
-        ...prev.votes.slice(0, 299),
-      ],
+      votes: [voteRecord, ...prev.votes.slice(0, 299)],
     }));
 
     notify(copy.toasts.voteSuccess.replace('{name}', contestant.name));
+
+    if (!contestant.isOpenSlot) {
+      void castLiveVote(contestant.id, voteRecord).catch(() => {
+        notifySyncFallback();
+      });
+    }
   };
 
   const handleTrackShare = (contestantId: string) => {
@@ -232,83 +345,130 @@ export default function App() {
         c.id === contestantId ? { ...c, shares: c.shares + 1 } : c,
       ),
     }));
+    void trackLiveShare(contestantId);
   };
 
   const handleSubmitEntry = (input: EntrySubmissionInput) => {
+    const targetIndex = input.slotId
+      ? state.contestants.findIndex((c) => c.id === input.slotId && c.isOpenSlot)
+      : state.contestants.findIndex((c) => c.isOpenSlot);
+
+    const tones: Array<'gold' | 'violet' | 'blue'> = ['gold', 'violet', 'blue'];
+    const accentTone = tones[state.contestants.length % tones.length];
+    const nowIso = new Date().toISOString();
+
+    const targetSlot = targetIndex >= 0 ? state.contestants[targetIndex] : null;
+    const slotNumber = targetSlot ? targetSlot.slotNumber : state.contestants.length + 1;
+    const newId = slugifyContestantId(input.name, slotNumber);
+
+    const newEntry: Contestant = {
+      id: newId,
+      slotNumber,
+      name: input.name,
+      city: input.city,
+      category: input.category,
+      bio: input.bio,
+      photoUrl: input.photoDataUrl,
+      votes: 0,
+      recentVotes: 0,
+      referrals: 0,
+      shares: 0,
+      status: 'approved',
+      isDemo: false,
+      isOpenSlot: false,
+      createdAt: nowIso,
+      suspiciousCount: 0,
+      accentTone: targetSlot?.accentTone ?? accentTone,
+    };
+
     setState((prev) => {
-      const targetIndex = input.slotId
-        ? prev.contestants.findIndex((c) => c.id === input.slotId && c.isOpenSlot)
-        : prev.contestants.findIndex((c) => c.isOpenSlot);
-
-      const tones: Array<'gold' | 'violet' | 'blue'> = ['gold', 'violet', 'blue'];
-      const accentTone = tones[prev.contestants.length % tones.length];
-      const nowIso = new Date().toISOString();
-
-      if (targetIndex >= 0) {
-        const slot = prev.contestants[targetIndex];
-        const newId = slugifyContestantId(input.name, slot.slotNumber);
-        const updated: Contestant = {
-          ...slot,
-          id: newId,
-          name: input.name,
-          city: input.city,
-          category: input.category,
-          bio: input.bio,
-          photoUrl: input.photoDataUrl,
-          votes: 0,
-          recentVotes: 0,
-          referrals: 0,
-          shares: 0,
-          status: 'approved',
-          isDemo: false,
-          isOpenSlot: false,
-          createdAt: nowIso,
-          accentTone,
-        };
-        const nextList = prev.contestants.slice();
-        nextList[targetIndex] = updated;
-        return { ...prev, contestants: nextList };
-      }
-
-      const nextSlotNumber = prev.contestants.length + 1;
-      const newEntry: Contestant = {
-        id: slugifyContestantId(input.name, nextSlotNumber),
-        slotNumber: nextSlotNumber,
-        name: input.name,
-        city: input.city,
-        category: input.category,
-        bio: input.bio,
-        photoUrl: input.photoDataUrl,
-        votes: 0,
-        recentVotes: 0,
-        referrals: 0,
-        shares: 0,
-        status: 'approved',
-        isDemo: false,
-        isOpenSlot: false,
-        createdAt: nowIso,
-        suspiciousCount: 0,
-        accentTone,
-      };
-      return { ...prev, contestants: [...prev.contestants, newEntry] };
+      const realOnly = prev.contestants.filter((c) => !c.isOpenSlot);
+      return { ...prev, contestants: mergeContestantsWithOpenSlots([...realOnly, newEntry], 15) };
     });
 
     notify(copy.uploadModal.successToast);
+
+    void (async () => {
+      try {
+        let finalPhotoUrl = input.photoDataUrl;
+        if (input.photoDataUrl && input.photoDataUrl.startsWith('data:image/')) {
+          const uploaded = await uploadContestantPhoto(newId, input.photoDataUrl);
+          finalPhotoUrl = uploaded.url;
+          if (!uploaded.usedStorage) {
+            notify(copy.toasts.photoStorageNote);
+          } else {
+            setState((prev) => ({
+              ...prev,
+              contestants: prev.contestants.map((c) =>
+                c.id === newId ? { ...c, photoUrl: finalPhotoUrl } : c,
+              ),
+            }));
+          }
+        }
+        await saveContestantEntry({ ...newEntry, photoUrl: finalPhotoUrl });
+      } catch (err) {
+        if (err instanceof Error && err.message === 'PHOTO_TOO_LARGE_FOR_FIRESTORE_FALLBACK') {
+          notify(copy.uploadModal.validationPhotoSize);
+        } else {
+          notifySyncFallback();
+        }
+      }
+    })();
   };
 
   const handleUpdateContestant = (id: string, patch: Partial<Contestant>) => {
+    const existing = state.contestants.find((c) => c.id === id);
+    const wasOpenSlot = Boolean(existing?.isOpenSlot);
+
     setState((prev) => ({
       ...prev,
       contestants: prev.contestants.map((c) => (c.id === id ? { ...c, ...patch } : c)),
     }));
+
+    void (async () => {
+      try {
+        let resolvedPatch = { ...patch };
+        if (typeof patch.photoUrl === 'string' && patch.photoUrl.startsWith('data:image/')) {
+          const uploaded = await uploadContestantPhoto(id, patch.photoUrl);
+          resolvedPatch = { ...resolvedPatch, photoUrl: uploaded.url };
+          if (uploaded.usedStorage) {
+            setState((prev) => ({
+              ...prev,
+              contestants: prev.contestants.map((c) =>
+                c.id === id ? { ...c, photoUrl: uploaded.url } : c,
+              ),
+            }));
+          } else {
+            notify(copy.toasts.photoStorageNote);
+          }
+        }
+        if (wasOpenSlot && existing) {
+          await saveContestantEntry({ ...existing, ...resolvedPatch, isOpenSlot: false });
+        } else {
+          await patchContestant(id, resolvedPatch);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.message === 'PHOTO_TOO_LARGE_FOR_FIRESTORE_FALLBACK') {
+          notify(copy.uploadModal.validationPhotoSize);
+        } else {
+          notifySyncFallback();
+        }
+      }
+    })();
   };
 
   const handleDeleteContestant = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      contestants: prev.contestants.filter((c) => c.id !== id),
-    }));
+    setState((prev) => {
+      const remainingReal = prev.contestants.filter((c) => !c.isOpenSlot && c.id !== id);
+      return {
+        ...prev,
+        contestants: mergeContestantsWithOpenSlots(remainingReal, 15),
+      };
+    });
     if (selectedContestantId === id) setSelectedContestantId(null);
+    void removeContestant(id).catch(() => {
+      notifySyncFallback();
+    });
   };
 
   const handleUpdateSettings = (patch: Partial<CompetitionSettings>) => {
@@ -316,13 +476,20 @@ export default function App() {
       ...prev,
       settings: { ...prev.settings, ...patch },
     }));
+    void saveCompetitionSettings(patch).catch(() => {
+      notifySyncFallback();
+    });
   };
 
   const handleUpdateAdSlot = (id: AdSlotConfig['id'], patch: Partial<AdSlotConfig>) => {
+    const nextSlots = state.adSlots.map((slot) => (slot.id === id ? { ...slot, ...patch } : slot));
     setState((prev) => ({
       ...prev,
-      adSlots: prev.adSlots.map((slot) => (slot.id === id ? { ...slot, ...patch } : slot)),
+      adSlots: nextSlots,
     }));
+    void saveAdSlots(nextSlots).catch(() => {
+      notifySyncFallback();
+    });
   };
 
   const handleClearVoteFlag = (voteId: string) => {
@@ -330,6 +497,9 @@ export default function App() {
       ...prev,
       votes: prev.votes.map((v) => (v.id === voteId ? { ...v, flagged: false } : v)),
     }));
+    void clearVoteFlagInFirestore(voteId).catch(() => {
+      notifySyncFallback();
+    });
   };
 
   const handleSetPasscodeHash = (hash: string) => {

@@ -54,6 +54,72 @@ export function rankContestants(contestants: Contestant[]): RankedContestant[] {
   }));
 }
 
+const OPEN_SLOT_CATEGORIES: Array<Exclude<CategoryId, 'all'>> = [
+  'cutest-pets',
+  'best-creators',
+  'streetwear',
+  'photography',
+  'gaming',
+  'talent',
+  'cutest-pets',
+  'photography',
+  'talent',
+];
+
+const OPEN_SLOT_TONES: Array<Contestant['accentTone']> = ['gold', 'violet', 'blue'];
+
+/**
+ * Merges real/demo Firestore contestants with non-persisted open showcase slots
+ * so the grid always displays at least `targetSlots` (default 15) cards without
+ * storing empty placeholder records in Cloud Firestore.
+ */
+export function mergeContestantsWithOpenSlots(
+  firestoreContestants: Contestant[],
+  targetSlots = 15,
+): Contestant[] {
+  const realEntries = firestoreContestants
+    .filter((c) => !c.isOpenSlot)
+    .slice()
+    .sort((a, b) => a.slotNumber - b.slotNumber);
+
+  const usedSlots = new Set<number>(realEntries.map((c) => c.slotNumber));
+  const openSlots: Contestant[] = [];
+  const needed = Math.max(0, targetSlots - realEntries.length);
+  let candidateSlot = 1;
+  let openIndex = 0;
+
+  while (openSlots.length < needed) {
+    if (!usedSlots.has(candidateSlot)) {
+      const cat = OPEN_SLOT_CATEGORIES[openIndex % OPEN_SLOT_CATEGORIES.length];
+      const tone = OPEN_SLOT_TONES[(candidateSlot - 1) % OPEN_SLOT_TONES.length];
+      openSlots.push({
+        id: `open-slot-${candidateSlot}`,
+        slotNumber: candidateSlot,
+        name: `Open Slot #${String(candidateSlot).padStart(2, '0')}`,
+        city: 'Global Entry',
+        category: cat,
+        bio: 'Claim this free showcase slot and invite your community to vote.',
+        photoUrl: null,
+        votes: 0,
+        recentVotes: 0,
+        referrals: 0,
+        shares: 0,
+        status: 'approved',
+        isDemo: false,
+        isOpenSlot: true,
+        createdAt: new Date(0).toISOString(),
+        suspiciousCount: 0,
+        accentTone: tone,
+      });
+      usedSlots.add(candidateSlot);
+      openIndex += 1;
+    }
+    candidateSlot += 1;
+  }
+
+  return [...realEntries, ...openSlots].sort((a, b) => a.slotNumber - b.slotNumber);
+}
+
 export function getRisingContenders(contestants: Contestant[], limit = 4): RankedContestant[] {
   const ranked = rankContestants(contestants);
   return ranked
