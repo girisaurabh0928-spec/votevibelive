@@ -3,6 +3,16 @@ import test from 'node:test';
 import { INITIAL_CONTESTANTS } from '../data/seedData';
 import type { VoteRecord } from '../types';
 import {
+  buildVoteLockId,
+  type DeviceFingerprintSignals,
+  fallbackDeterministicHex,
+  formatDeviceIdFromHex,
+  hashFingerprintPayload,
+  isContestantLockedForDevice,
+  isValidDeviceId,
+  serializeFingerprintSignals,
+} from './antiCheat';
+import {
   buildShareUrl,
   buildSocialShareLinks,
   canCastVote,
@@ -228,4 +238,52 @@ test('formatVoteButtonLabel injects contestant name into EN and HI vote button t
   assert.equal(formatVoteButtonLabel('👑 {name} को वोट दें', 'Chloe'), '👑 Chloe को वोट दें');
   assert.equal(formatVoteButtonLabel('✓ {name} को वोट दिया गया', 'Chloe'), '✓ Chloe को वोट दिया गया');
   assert.equal(formatVoteButtonLabel('👑 Vote {name}', '   '), '👑 Vote Contestant');
+});
+
+test('deterministic device fingerprint and vote_locks IDs remain stable across Incognito/sessions', async () => {
+  const sampleSignals: DeviceFingerprintSignals = {
+    canvasSignature: 'a1b2c3d4',
+    webglVendor: 'Google Inc. (ANGLE)',
+    webglRenderer: 'ANGLE (Apple, Apple M3 Pro, OpenGL 4.1)',
+    webglVersion: 'WebGL 2.0',
+    screenWidth: 1440,
+    screenHeight: 900,
+    colorDepth: 24,
+    pixelDepth: 24,
+    devicePixelRatio: 2,
+    timezone: 'America/Los_Angeles',
+    timezoneOffset: 480,
+    language: 'en-US',
+    languages: 'en-US,en',
+    platform: 'MacIntel',
+    hardwareConcurrency: 12,
+    maxTouchPoints: 0,
+  };
+
+  const payloadA = serializeFingerprintSignals(sampleSignals);
+  const payloadB = serializeFingerprintSignals({ ...sampleSignals });
+  assert.equal(payloadA, payloadB);
+
+  const hexA = await hashFingerprintPayload(payloadA);
+  const hexB = await hashFingerprintPayload(payloadB);
+  assert.equal(hexA, hexB);
+  assert.equal(fallbackDeterministicHex(payloadA), fallbackDeterministicHex(payloadB));
+
+  const deviceId = formatDeviceIdFromHex(hexA);
+  assert.equal(isValidDeviceId(deviceId), true);
+  assert.match(deviceId, /^dev_[a-z0-9]{28}$/);
+
+  const lockId = buildVoteLockId('cooper-austin', deviceId);
+  assert.equal(lockId, `cooper-austin_${deviceId}`);
+  assert.match(lockId, /^[a-zA-Z0-9_-]+$/);
+});
+
+test('isContestantLockedForDevice blocks vote if local storage, Firestore lock, or cooldown exists', () => {
+  assert.equal(isContestantLockedForDevice('cooper-austin', {}, {}, {}), false);
+  assert.equal(isContestantLockedForDevice('cooper-austin', { 'cooper-austin': true }, {}, {}), true);
+  assert.equal(isContestantLockedForDevice('cooper-austin', {}, { 'cooper-austin': true }, {}), true);
+  assert.equal(
+    isContestantLockedForDevice('cooper-austin', {}, {}, { 'cooper-austin': '2026-12-24T00:00:00Z' }),
+    true,
+  );
 });

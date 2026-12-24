@@ -2,12 +2,15 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
+  getDocFromServer,
   getDocs,
   increment,
   limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   where,
@@ -23,11 +26,13 @@ import type {
   ReferralVisit,
   VoteRecord,
 } from '../types';
+import { buildVoteLockId, VOTE_ALREADY_LOCKED_ERROR } from './antiCheat';
 import { POINTS_PER_VOTE } from './votingLogic';
 
 export const COLLECTIONS = {
   contestants: 'contestants',
   votes: 'votes',
+  voteLocks: 'vote_locks',
   referrals: 'referrals',
   config: 'config',
 } as const;
@@ -281,21 +286,76 @@ export async function clearDemoContestantsInFirestore(): Promise<number> {
   }
 }
 
+/**
+ * Checks whether a lock document exists at `vote_locks/${contestantId}_${deviceId}` in Firestore.
+ * Queries server directly so Incognito / cleared-storage browsers cannot bypass prior votes.
+ */
+export async function checkFirestoreVoteLock(
+  contestantId: string,
+  deviceId: string,
+): Promise<boolean> {
+  if (!contestantId || !deviceId) return false;
+  const lockId = buildVoteLockId(contestantId, deviceId);
+  const lockRef = doc(db, COLLECTIONS.voteLocks, lockId);
+  try {
+    const serverSnap = await getDocFromServer(lockRef);
+    return serverSnap.exists();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.toLowerCase() : '';
+    if (msg.includes('offline')) {
+      try {
+        const cachedSnap = await getDoc(lockRef);
+        return cachedSnap.exists();
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+}
+
+/**
+ * Atomically checks and creates `vote_locks/${contestantId}_${deviceId}` inside a Firestore
+ * transaction before incrementing the contestant's Vote Points by +100.
+ */
 export async function castLiveVote(
   contestantId: string,
+  deviceId: string,
   voteRecord: VoteRecord,
 ): Promise<void> {
+  const lockId = buildVoteLockId(contestantId, deviceId);
+  const lockRef = doc(db, COLLECTIONS.voteLocks, lockId);
+  const contestantRef = doc(db, COLLECTIONS.contestants, contestantId);
+  const voteRef = doc(db, COLLECTIONS.votes, voteRecord.id);
   const contestantPath = `${COLLECTIONS.contestants}/${contestantId}`;
+
   try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, COLLECTIONS.contestants, contestantId), {
-      votes: increment(POINTS_PER_VOTE),
-      recentVotes: increment(POINTS_PER_VOTE),
-      ...(voteRecord.flagged ? { suspiciousCount: increment(1) } : {}),
+    await runTransaction(db, async (transaction) => {
+      const lockSnap = await transaction.get(lockRef);
+      if (lockSnap.exists()) {
+        throw new Error(VOTE_ALREADY_LOCKED_ERROR);
+      }
+
+      transaction.set(lockRef, {
+        id: lockId,
+        contestantId,
+        deviceId,
+        createdAt: voteRecord.timestamp,
+        voterToken: voteRecord.voterToken,
+      });
+
+      transaction.update(contestantRef, {
+        votes: increment(POINTS_PER_VOTE),
+        recentVotes: increment(POINTS_PER_VOTE),
+        ...(voteRecord.flagged ? { suspiciousCount: increment(1) } : {}),
+      });
+
+      transaction.set(voteRef, voteRecord);
     });
-    batch.set(doc(db, COLLECTIONS.votes, voteRecord.id), voteRecord);
-    await batch.commit();
   } catch (error) {
+    if (error instanceof Error && error.message === VOTE_ALREADY_LOCKED_ERROR) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.WRITE, contestantPath);
     throw error;
   }

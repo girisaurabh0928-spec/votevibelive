@@ -172,6 +172,7 @@ export interface TranslationDict {
     voteOthersBtn: string;
     shareHeadline: string;
     pointsAddedBurst: string;
+    deviceAlreadyVerified: string;
   };
   uploadModal: {
     kicker: string;
@@ -531,6 +532,7 @@ export const translations: Record<Language, TranslationDict> = {
       voteOthersBtn: '🔥 Vote Others',
       shareHeadline: 'Share This Ballot',
       pointsAddedBurst: '+100 Vote Points Added!',
+      deviceAlreadyVerified: '🛡️ Vote Already Verified from this Device',
     },
     uploadModal: {
       kicker: 'Open Entry · Free',
@@ -906,6 +908,7 @@ export const translations: Record<Language, TranslationDict> = {
       voteOthersBtn: '🔥 अन्य को वोट दें',
       shareHeadline: 'यह वोट लिंक शेयर करें',
       pointsAddedBurst: '+100 वोट पॉइंट्स जोड़े गए!',
+      deviceAlreadyVerified: '🛡️ इस डिवाइस से वोट पहले ही सत्यापित हो चुका है',
     },
     uploadModal: {
       kicker: 'ओपन एंट्री · मुफ़्त',

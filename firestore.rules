@@ -95,6 +95,19 @@ service cloud.firestore {
       allow write: if isAdmin() && docId in ['competition', 'adSlots'];
     }
 
+    // Immutable device-per-contestant anti-cheat lock: `vote_locks/${contestantId}_${deviceId}`
+    match /vote_locks/{lockId} {
+      allow read: if isValidId(lockId);
+      allow create: if isValidId(lockId)
+        && !exists(/databases/$(database)/documents/vote_locks/$(lockId))
+        && request.resource.data.keys().hasAll(['id', 'contestantId', 'deviceId', 'createdAt'])
+        && request.resource.data.id == lockId
+        && isValidId(request.resource.data.contestantId)
+        && isValidId(request.resource.data.deviceId)
+        && lockId == request.resource.data.contestantId + '_' + request.resource.data.deviceId;
+      allow update, delete: if isAdmin();
+    }
+
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;

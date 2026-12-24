@@ -188,18 +188,21 @@ export function VotingModal({
               {/* Vote Button */}
               <button
                 type="button"
+                disabled={!cooldown.allowed}
                 onClick={() => onVote(contestant)}
                 className={`mt-5 min-h-[48px] w-full rounded-xl px-5 py-3 text-sm font-bold transition ${
                   cooldown.allowed
                     ? 'bg-gradient-to-r from-[#e8c373] to-[#f7e1a8] text-[#140e04] shadow-[0_12px_32px_-10px_rgba(232,195,115,0.6)] hover:brightness-105'
-                    : 'border border-emerald-400/45 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/20'
+                    : 'cursor-not-allowed border border-emerald-400/45 bg-emerald-500/15 text-emerald-100 opacity-95'
                 }`}
               >
                 {cooldown.allowed
                   ? formatVoteButtonLabel(copy.votingModal.castVote, contestant.name)
                   : formatVoteButtonLabel(copy.votingModal.votedCooldown, contestant.name)}
               </button>
-              <p className="mt-2 text-[11px] text-slate-400">{copy.votingModal.localLimitNote}</p>
+              <p className="mt-2 text-[11px] text-slate-400">
+                {cooldown.allowed ? copy.votingModal.localLimitNote : copy.spotlight.deviceAlreadyVerified}
+              </p>
             </div>
 
             {/* Share-first panel */}

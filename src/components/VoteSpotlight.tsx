@@ -35,9 +35,11 @@ interface VoteSpotlightProps {
   prizeAmountUsd: number;
   cooldownHours: number;
   lastVotedByContestant: Record<string, string>;
+  isDeviceLocked: boolean;
   adVoteTopConfig: AdSlotConfig;
   adVoteMiddleConfig: AdSlotConfig;
-  onVote: (contestant: Contestant) => void;
+  onVerifyCanVote: (contestant: Contestant) => Promise<boolean>;
+  onVote: (contestant: Contestant) => Promise<{ ok: boolean; reason?: 'already-locked' | 'sync-fallback' }>;
   onTrackShare: (contestantId: string) => void;
   onBackToAll: () => void;
   onNotify: (msg: string) => void;
@@ -51,17 +53,21 @@ export function VoteSpotlight({
   prizeAmountUsd,
   cooldownHours,
   lastVotedByContestant,
+  isDeviceLocked,
   adVoteTopConfig,
   adVoteMiddleConfig,
+  onVerifyCanVote,
   onVote,
   onTrackShare,
   onBackToAll,
   onNotify,
 }: VoteSpotlightProps) {
   const [copied, setCopied] = useState(false);
+  const [isCheckingLock, setIsCheckingLock] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifySecondsLeft, setVerifySecondsLeft] = useState(3);
   const [voteConfirmed, setVoteConfirmed] = useState(false);
+  const [blockedByDevice, setBlockedByDevice] = useState(false);
   const [showPointsBurst, setShowPointsBurst] = useState(false);
   const burstTimerRef = useRef<number | null>(null);
   const verifyTimerRef = useRef<number | null>(null);
@@ -85,9 +91,11 @@ export function VoteSpotlight({
   useEffect(() => {
     // Reset verification & confirmation state whenever contestant changes
     clearTimers();
+    setIsCheckingLock(false);
     setIsVerifying(false);
     setVerifySecondsLeft(3);
     setVoteConfirmed(false);
+    setBlockedByDevice(false);
     setShowPointsBurst(false);
     return clearTimers;
   }, [contestant.id]);
@@ -107,12 +115,20 @@ export function VoteSpotlight({
   }, [contestant, categoryLabel, copy.votingModal.shareMessageTemplate, shareUrl]);
 
   const cooldown = canCastVote(contestant.id, lastVotedByContestant, cooldownHours);
-  const isVotedState = voteConfirmed || !cooldown.allowed;
+  const isVotedState = voteConfirmed || isDeviceLocked || blockedByDevice || !cooldown.allowed;
 
-  const handleVerifiedVoteClick = () => {
-    if (isVerifying) return;
-    if (!cooldown.allowed) {
-      onNotify(copy.toasts.voteCooldown.replace('{name}', contestant.name));
+  const handleVerifiedVoteClick = async () => {
+    if (isVerifying || isCheckingLock) return;
+    if (isVotedState) {
+      onNotify(copy.spotlight.deviceAlreadyVerified);
+      return;
+    }
+
+    setIsCheckingLock(true);
+    const allowed = await onVerifyCanVote(contestant);
+    setIsCheckingLock(false);
+    if (!allowed) {
+      setBlockedByDevice(true);
       return;
     }
 
@@ -124,20 +140,29 @@ export function VoteSpotlight({
       setVerifySecondsLeft((prev) => (prev > 1 ? prev - 1 : 1));
     }, 1000);
 
-    verifyTimerRef.current = window.setTimeout(() => {
+    verifyTimerRef.current = window.setTimeout(async () => {
       if (verifyIntervalRef.current !== null) {
         window.clearInterval(verifyIntervalRef.current);
         verifyIntervalRef.current = null;
       }
       verifyTimerRef.current = null;
-      setIsVerifying(false);
-      onVote(contestant);
-      setVoteConfirmed(true);
-      setShowPointsBurst(true);
-      burstTimerRef.current = window.setTimeout(() => {
-        setShowPointsBurst(false);
-        burstTimerRef.current = null;
-      }, 2200);
+
+      try {
+        const result = await onVote(contestant);
+        setIsVerifying(false);
+        if (result.ok) {
+          setVoteConfirmed(true);
+          setShowPointsBurst(true);
+          burstTimerRef.current = window.setTimeout(() => {
+            setShowPointsBurst(false);
+            burstTimerRef.current = null;
+          }, 2200);
+        } else if (result.reason === 'already-locked') {
+          setBlockedByDevice(true);
+        }
+      } catch {
+        setIsVerifying(false);
+      }
     }, 3000);
   };
 
@@ -291,14 +316,14 @@ export function VoteSpotlight({
           {/* Primary 3-Second Verified Vote CTA */}
           <button
             type="button"
-            onClick={handleVerifiedVoteClick}
-            disabled={isVerifying}
-            aria-busy={isVerifying}
+            onClick={() => void handleVerifiedVoteClick()}
+            disabled={isVerifying || isCheckingLock || isVotedState}
+            aria-busy={isVerifying || isCheckingLock}
             className={`tap-spring group relative flex min-h-[56px] w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl px-6 py-4 text-base font-bold ${
-              isVerifying
+              isVerifying || isCheckingLock
                 ? 'cursor-wait border border-[#fbbf24]/60 bg-[#fbbf24]/15 text-[#fef3c7]'
                 : isVotedState
-                  ? 'border border-emerald-400/45 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/20'
+                  ? 'cursor-not-allowed border border-emerald-400/45 bg-emerald-500/15 text-emerald-100 opacity-95'
                   : 'bg-gradient-to-r from-[#e8c373] to-[#f7e1a8] text-[#140e04] shadow-[0_18px_48px_-12px_rgba(232,195,115,0.72)] hover:brightness-105'
             }`}
           >
@@ -309,7 +334,7 @@ export function VoteSpotlight({
               />
             )}
             <span className="relative z-10 inline-flex items-center justify-center gap-2.5">
-              {isVerifying && (
+              {(isVerifying || isCheckingLock) && (
                 <Loader2 className="h-5 w-5 animate-spin text-[#fde68a]" aria-hidden="true" />
               )}
               <span>
@@ -322,9 +347,19 @@ export function VoteSpotlight({
             </span>
           </button>
 
-          <p className="mt-2.5 text-center text-xs text-slate-400">
-            {isVerifying ? copy.spotlight.verifyingSub : copy.votingModal.localLimitNote}
-          </p>
+          {isVotedState ? (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-200"
+            >
+              {copy.spotlight.deviceAlreadyVerified}
+            </p>
+          ) : (
+            <p className="mt-2.5 text-center text-xs text-slate-400">
+              {isVerifying ? copy.spotlight.verifyingSub : copy.votingModal.localLimitNote}
+            </p>
+          )}
 
           {/* Post-vote / navigation controls */}
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">

@@ -28,7 +28,20 @@ import type {
   VoteRecord,
 } from './types';
 import {
+  isContestantLockedForDevice,
+  VOTE_ALREADY_LOCKED_ERROR,
+} from './utils/antiCheat';
+import {
+  clearLocalVoteLocks,
+  getCachedDeviceIdSync,
+  persistLocalVoteLock,
+  readIndexedDbVoteLocks,
+  readLocalVoteLocksSync,
+  resolvePersistentDeviceId,
+} from './utils/deviceFingerprint';
+import {
   castLiveVote,
+  checkFirestoreVoteLock,
   clearDemoContestantsInFirestore,
   clearVoteFlagInFirestore,
   incrementTotalVisits,
@@ -75,6 +88,11 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; celebrate?: boolean } | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [deviceId, setDeviceId] = useState<string | null>(() => getCachedDeviceIdSync());
+  const [localVoteLocks, setLocalVoteLocks] = useState<Record<string, boolean>>(() =>
+    readLocalVoteLocksSync(),
+  );
+  const [firestoreVoteLocks, setFirestoreVoteLocks] = useState<Record<string, boolean>>({});
   const pointerGlowRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +137,41 @@ export default function App() {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Layer 1 & Layer 3: Resolve persistent Canvas/WebGL/hardware deviceId & IndexedDB vote locks on mount
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const [resolvedId, idbLocks] = await Promise.all([
+        resolvePersistentDeviceId(),
+        readIndexedDbVoteLocks(),
+      ]);
+      if (!active) return;
+      setDeviceId(resolvedId);
+      if (Object.keys(idbLocks).length > 0) {
+        setLocalVoteLocks((prev) => ({ ...prev, ...idbLocks }));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Layer 2 & Layer 3: Check Firestore `vote_locks/${contestantId}_${deviceId}` on load / selection
+  useEffect(() => {
+    if (!selectedContestantId || !deviceId) return;
+    let active = true;
+    const targetId = selectedContestantId;
+    void checkFirestoreVoteLock(targetId, deviceId).then((lockedInFirestore) => {
+      if (!active || !lockedInFirestore) return;
+      setFirestoreVoteLocks((prev) => ({ ...prev, [targetId]: true }));
+      setLocalVoteLocks((prev) => ({ ...prev, [targetId]: true }));
+      void persistLocalVoteLock(targetId, deviceId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedContestantId, deviceId]);
 
   // Connect to Firebase Firestore for real-time sync (auto-seeds 6 demo entries if empty)
   useEffect(() => {
@@ -298,29 +351,83 @@ export default function App() {
       enabled: true,
     };
 
-  const handleVote = (contestant: Contestant) => {
+  const markDeviceLocked = (contestantId: string, activeDeviceId: string) => {
+    setFirestoreVoteLocks((prev) => ({ ...prev, [contestantId]: true }));
+    setLocalVoteLocks((prev) => ({ ...prev, [contestantId]: true }));
+    void persistLocalVoteLock(contestantId, activeDeviceId);
+  };
+
+  const handleVerifyDeviceCanVote = async (contestant: Contestant): Promise<boolean> => {
+    const activeDeviceId = deviceId ?? (await resolvePersistentDeviceId());
+    if (!deviceId) setDeviceId(activeDeviceId);
+
+    const idbLocks = await readIndexedDbVoteLocks();
     const cooldown = canCastVote(
       contestant.id,
       state.lastVotedByContestant,
       state.settings.voteCooldownHours,
     );
-    if (!cooldown.allowed) {
-      notify(copy.toasts.voteCooldown.replace('{name}', contestant.name));
-      return;
+    if (
+      !cooldown.allowed ||
+      isContestantLockedForDevice(
+        contestant.id,
+        { ...localVoteLocks, ...readLocalVoteLocksSync(), ...idbLocks },
+        firestoreVoteLocks,
+        state.lastVotedByContestant,
+      )
+    ) {
+      markDeviceLocked(contestant.id, activeDeviceId);
+      notify(copy.spotlight.deviceAlreadyVerified);
+      return false;
     }
 
+    if (!contestant.isOpenSlot) {
+      const lockedInServer = await checkFirestoreVoteLock(contestant.id, activeDeviceId);
+      if (lockedInServer) {
+        markDeviceLocked(contestant.id, activeDeviceId);
+        notify(copy.spotlight.deviceAlreadyVerified);
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const handleVote = async (
+    contestant: Contestant,
+  ): Promise<{ ok: boolean; reason?: 'already-locked' | 'sync-fallback' }> => {
+    const allowed = await handleVerifyDeviceCanVote(contestant);
+    if (!allowed) {
+      return { ok: false, reason: 'already-locked' };
+    }
+
+    const activeDeviceId = deviceId ?? (await resolvePersistentDeviceId());
     const nowIso = new Date().toISOString();
-    const suspicion = evaluateVoteSuspicion(state.votes, contestant.id, state.voterToken);
+    const suspicion = evaluateVoteSuspicion(state.votes, contestant.id, activeDeviceId);
     const voteRecord: VoteRecord = {
       id: `vote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       contestantId: contestant.id,
       timestamp: nowIso,
-      voterToken: state.voterToken,
+      voterToken: activeDeviceId,
       source: new URLSearchParams(window.location.search).get('id') === contestant.id ? 'referral' : 'direct',
       flagged: suspicion.flagged,
       ...(suspicion.reason ? { flagReason: suspicion.reason } : {}),
     };
 
+    if (!contestant.isOpenSlot) {
+      try {
+        await castLiveVote(contestant.id, activeDeviceId, voteRecord);
+      } catch (err) {
+        if (err instanceof Error && err.message === VOTE_ALREADY_LOCKED_ERROR) {
+          markDeviceLocked(contestant.id, activeDeviceId);
+          notify(copy.spotlight.deviceAlreadyVerified);
+          return { ok: false, reason: 'already-locked' };
+        }
+        notifySyncFallback();
+      }
+    }
+
+    markDeviceLocked(contestant.id, activeDeviceId);
     setState((prev) => ({
       ...prev,
       contestants: prev.contestants.map((c) =>
@@ -341,12 +448,7 @@ export default function App() {
     }));
 
     notify(copy.toasts.voteSuccess.replace('{name}', contestant.name), true);
-
-    if (!contestant.isOpenSlot) {
-      void castLiveVote(contestant.id, voteRecord).catch(() => {
-        notifySyncFallback();
-      });
-    }
+    return { ok: true };
   };
 
   const handleTrackShare = (contestantId: string) => {
@@ -540,6 +642,9 @@ export default function App() {
   const handleResetLocalData = () => {
     const fresh = clearAppState();
     setState(fresh);
+    setLocalVoteLocks({});
+    setFirestoreVoteLocks({});
+    void clearLocalVoteLocks();
   };
 
   const openFreeUpload = (slot: Contestant | null = null) => {
@@ -621,8 +726,15 @@ export default function App() {
             prizeAmountUsd={state.settings.prizeAmountUsd}
             cooldownHours={state.settings.voteCooldownHours}
             lastVotedByContestant={state.lastVotedByContestant}
+            isDeviceLocked={isContestantLockedForDevice(
+              selectedContestant.id,
+              localVoteLocks,
+              firestoreVoteLocks,
+              state.lastVotedByContestant,
+            )}
             adVoteTopConfig={getAdSlot('ad-vote-top')}
             adVoteMiddleConfig={getAdSlot('ad-vote-middle')}
+            onVerifyCanVote={handleVerifyDeviceCanVote}
             onVote={handleVote}
             onTrackShare={handleTrackShare}
             onBackToAll={handleBackToAllContestants}
