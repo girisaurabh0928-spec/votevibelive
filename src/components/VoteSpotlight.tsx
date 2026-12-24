@@ -2,14 +2,13 @@ import {
   ArrowDown,
   ArrowLeft,
   Check,
-  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
+  Loader2,
   MessageCircle,
   Send,
   Share2,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +20,7 @@ import {
   buildSocialShareLinks,
   canCastVote,
   formatShareMessage,
+  formatVoteButtonLabel,
   formatVoteCount,
 } from '../utils/votingLogic';
 import { AdSlot } from './AdSlot';
@@ -59,20 +59,34 @@ export function VoteSpotlight({
   onNotify,
 }: VoteSpotlightProps) {
   const [copied, setCopied] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verifySecondsLeft, setVerifySecondsLeft] = useState(3);
   const [voteConfirmed, setVoteConfirmed] = useState(false);
   const [showPointsBurst, setShowPointsBurst] = useState(false);
   const burstTimerRef = useRef<number | null>(null);
+  const verifyTimerRef = useRef<number | null>(null);
+  const verifyIntervalRef = useRef<number | null>(null);
 
   const clearTimers = () => {
     if (burstTimerRef.current !== null) {
       window.clearTimeout(burstTimerRef.current);
       burstTimerRef.current = null;
     }
+    if (verifyTimerRef.current !== null) {
+      window.clearTimeout(verifyTimerRef.current);
+      verifyTimerRef.current = null;
+    }
+    if (verifyIntervalRef.current !== null) {
+      window.clearInterval(verifyIntervalRef.current);
+      verifyIntervalRef.current = null;
+    }
   };
 
   useEffect(() => {
-    // Reset confirmation state whenever contestant changes
+    // Reset verification & confirmation state whenever contestant changes
     clearTimers();
+    setIsVerifying(false);
+    setVerifySecondsLeft(3);
     setVoteConfirmed(false);
     setShowPointsBurst(false);
     return clearTimers;
@@ -93,21 +107,38 @@ export function VoteSpotlight({
   }, [contestant, categoryLabel, copy.votingModal.shareMessageTemplate, shareUrl]);
 
   const cooldown = canCastVote(contestant.id, lastVotedByContestant, cooldownHours);
+  const isVotedState = voteConfirmed || !cooldown.allowed;
 
-  const handleInstantOptimisticVote = () => {
+  const handleVerifiedVoteClick = () => {
+    if (isVerifying) return;
     if (!cooldown.allowed) {
       onNotify(copy.toasts.voteCooldown.replace('{name}', contestant.name));
       return;
     }
 
     clearTimers();
-    // Instant optimistic UI update + celebratory burst while Firestore syncs in background
-    onVote(contestant);
-    setVoteConfirmed(true);
-    setShowPointsBurst(true);
-    burstTimerRef.current = window.setTimeout(() => {
-      setShowPointsBurst(false);
-    }, 2200);
+    setIsVerifying(true);
+    setVerifySecondsLeft(3);
+
+    verifyIntervalRef.current = window.setInterval(() => {
+      setVerifySecondsLeft((prev) => (prev > 1 ? prev - 1 : 1));
+    }, 1000);
+
+    verifyTimerRef.current = window.setTimeout(() => {
+      if (verifyIntervalRef.current !== null) {
+        window.clearInterval(verifyIntervalRef.current);
+        verifyIntervalRef.current = null;
+      }
+      verifyTimerRef.current = null;
+      setIsVerifying(false);
+      onVote(contestant);
+      setVoteConfirmed(true);
+      setShowPointsBurst(true);
+      burstTimerRef.current = window.setTimeout(() => {
+        setShowPointsBurst(false);
+        burstTimerRef.current = null;
+      }, 2200);
+    }, 3000);
   };
 
   const handleCopy = async () => {
@@ -147,12 +178,11 @@ export function VoteSpotlight({
           <button
             type="button"
             onClick={onBackToAll}
-            className="tap-spring inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/14 bg-white/[0.04] px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:border-[#e8c373]/50 hover:text-white"
+            className="btn-vote-others tap-spring inline-flex min-h-[48px] items-center justify-center rounded-xl px-5 py-2.5 font-display text-sm sm:text-[15px] font-bold tracking-tight whitespace-nowrap"
           >
-            <ArrowLeft className="h-4 w-4 text-[#e8c373]" aria-hidden="true" />
-            <span>{copy.spotlight.backToAllBtn}</span>
+            <span>{copy.spotlight.voteOthersBtn}</span>
           </button>
-          <span className="text-xs font-medium text-[#e8c373]">{copy.spotlight.kicker}</span>
+          <span className="text-xs font-medium text-[#e8c373] text-right">{copy.spotlight.kicker}</span>
         </div>
 
         {/* Policy-Safe Top Advertisement Slot (#ad-vote-top) */}
@@ -258,32 +288,42 @@ export function VoteSpotlight({
             </div>
           )}
 
-          {/* Instant Optimistic Vote CTA */}
+          {/* Primary 3-Second Verified Vote CTA */}
           <button
             type="button"
-            onClick={handleInstantOptimisticVote}
-            className={`tap-spring group relative flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-bold ${
-              voteConfirmed || !cooldown.allowed
-                ? 'border border-emerald-400/40 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/20'
-                : 'bg-gradient-to-r from-[#e8c373] to-[#f7e1a8] text-[#140e04] shadow-[0_18px_48px_-12px_rgba(232,195,115,0.72)] hover:brightness-105'
+            onClick={handleVerifiedVoteClick}
+            disabled={isVerifying}
+            aria-busy={isVerifying}
+            className={`tap-spring group relative flex min-h-[56px] w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl px-6 py-4 text-base font-bold ${
+              isVerifying
+                ? 'cursor-wait border border-[#fbbf24]/60 bg-[#fbbf24]/15 text-[#fef3c7]'
+                : isVotedState
+                  ? 'border border-emerald-400/45 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/20'
+                  : 'bg-gradient-to-r from-[#e8c373] to-[#f7e1a8] text-[#140e04] shadow-[0_18px_48px_-12px_rgba(232,195,115,0.72)] hover:brightness-105'
             }`}
           >
-            {voteConfirmed ? (
-              <CheckCircle2 className="h-5 w-5 text-emerald-300" aria-hidden="true" />
-            ) : (
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            {isVerifying && (
+              <span
+                aria-hidden="true"
+                className="verify-progress-fill pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fbbf24]/25 via-[#fde68a]/35 to-[#d97706]/30"
+              />
             )}
-            <span>
-              {voteConfirmed
-                ? copy.spotlight.verifiedDoneBtn
-                : cooldown.allowed
-                  ? copy.spotlight.verifiedVoteBtn
-                  : copy.votingModal.votedCooldown}
+            <span className="relative z-10 inline-flex items-center justify-center gap-2.5">
+              {isVerifying && (
+                <Loader2 className="h-5 w-5 animate-spin text-[#fde68a]" aria-hidden="true" />
+              )}
+              <span>
+                {isVerifying
+                  ? `${copy.spotlight.verifyingLabel} (${verifySecondsLeft}s)`
+                  : isVotedState
+                    ? formatVoteButtonLabel(copy.spotlight.verifiedDoneBtn, contestant.name)
+                    : formatVoteButtonLabel(copy.spotlight.verifiedVoteBtn, contestant.name)}
+              </span>
             </span>
           </button>
 
           <p className="mt-2.5 text-center text-xs text-slate-400">
-            {copy.votingModal.localLimitNote}
+            {isVerifying ? copy.spotlight.verifyingSub : copy.votingModal.localLimitNote}
           </p>
 
           {/* Post-vote / navigation controls */}

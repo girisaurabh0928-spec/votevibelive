@@ -169,6 +169,7 @@ export interface TranslationDict {
     verifiedDoneBtn: string;
     viewPodiumBtn: string;
     backToAllBtn: string;
+    voteOthersBtn: string;
     shareHeadline: string;
     pointsAddedBurst: string;
   };
@@ -500,8 +501,8 @@ export const translations: Record<Language, TranslationDict> = {
       close: 'Close modal',
       rankPrefix: 'Live Rank',
       demoDisclaimer: 'DEMO Profile — Illustrative sample entry, not eligible for real prize payout.',
-      castVote: 'Cast Vote',
-      votedCooldown: 'Voted in current cooldown',
+      castVote: '👑 Vote {name}',
+      votedCooldown: '✓ Voted for {name}',
       shareSectionTitle: 'Share-First Boost (WhatsApp & Social)',
       shareUrlLabel: 'Unique Shareable URL',
       copyLink: 'Copy Link',
@@ -521,12 +522,13 @@ export const translations: Record<Language, TranslationDict> = {
     },
     spotlight: {
       kicker: 'Official Shareable Ballot',
-      verifiedVoteBtn: 'Cast Verified Vote (+100 Vote Points)',
+      verifiedVoteBtn: '👑 Vote {name}',
       verifyingLabel: 'Verifying genuine human vote...',
       verifyingSub: 'Adding +100 Vote Points to Firebase Firestore after this quick check.',
-      verifiedDoneBtn: '+100 Vote Points Added! · Thank You',
+      verifiedDoneBtn: '✓ Voted for {name}',
       viewPodiumBtn: 'View Updated 3D Podium',
       backToAllBtn: 'Back to All Contestants',
+      voteOthersBtn: '🔥 Vote Others',
       shareHeadline: 'Share This Ballot',
       pointsAddedBurst: '+100 Vote Points Added!',
     },
@@ -874,8 +876,8 @@ export const translations: Record<Language, TranslationDict> = {
       close: 'मॉडल बंद करें',
       rankPrefix: 'लाइव रैंक',
       demoDisclaimer: 'DEMO प्रोफ़ाइल — यह केवल उदाहरण प्रविष्टि है और वास्तविक पुरस्कार की पात्र नहीं है।',
-      castVote: 'वोट दें',
-      votedCooldown: 'वर्तमान कूलडाउन में वोट दर्ज',
+      castVote: '👑 {name} को वोट दें',
+      votedCooldown: '✓ {name} को वोट दिया गया',
       shareSectionTitle: 'शेयर-फ़र्स्ट बूस्ट (WhatsApp और सोशल)',
       shareUrlLabel: 'यूनिक शेयर करने योग्य URL',
       copyLink: 'लिंक कॉपी करें',
@@ -895,12 +897,13 @@ export const translations: Record<Language, TranslationDict> = {
     },
     spotlight: {
       kicker: 'आधिकारिक शेयर करने योग्य वोट पेज',
-      verifiedVoteBtn: 'सत्यापित वोट दें (+100 वोट पॉइंट्स)',
+      verifiedVoteBtn: '👑 {name} को वोट दें',
       verifyingLabel: 'वास्तविक मानव वोट सत्यापित किया जा रहा है...',
       verifyingSub: 'इस जांच के बाद Firebase Firestore में +100 वोट पॉइंट्स जोड़े जाएँगे।',
-      verifiedDoneBtn: '+100 वोट पॉइंट्स जोड़े गए! · धन्यवाद',
+      verifiedDoneBtn: '✓ {name} को वोट दिया गया',
       viewPodiumBtn: 'अपडेटेड 3D पोडियम देखें',
       backToAllBtn: 'सभी प्रतिभागियों पर वापस जाएँ',
+      voteOthersBtn: '🔥 अन्य को वोट दें',
       shareHeadline: 'यह वोट लिंक शेयर करें',
       pointsAddedBurst: '+100 वोट पॉइंट्स जोड़े गए!',
     },

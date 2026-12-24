@@ -11,6 +11,7 @@ import {
   countRealUserEntries,
   evaluateVoteSuspicion,
   filterContestants,
+  formatVoteButtonLabel,
   getAdaptiveParticleCount,
   getEffectiveContestants,
   getRisingContenders,
@@ -219,4 +220,12 @@ test('getAdaptiveParticleCount lowers particles on mobile viewports (< 768px)', 
   assert.equal(getAdaptiveParticleCount(767), 90);
   assert.equal(getAdaptiveParticleCount(768), 220);
   assert.equal(getAdaptiveParticleCount(1440), 220);
+});
+
+test('formatVoteButtonLabel injects contestant name into EN and HI vote button templates', () => {
+  assert.equal(formatVoteButtonLabel('👑 Vote {name}', 'Cooper'), '👑 Vote Cooper');
+  assert.equal(formatVoteButtonLabel('✓ Voted for {name}', 'Cooper'), '✓ Voted for Cooper');
+  assert.equal(formatVoteButtonLabel('👑 {name} को वोट दें', 'Chloe'), '👑 Chloe को वोट दें');
+  assert.equal(formatVoteButtonLabel('✓ {name} को वोट दिया गया', 'Chloe'), '✓ Chloe को वोट दिया गया');
+  assert.equal(formatVoteButtonLabel('👑 Vote {name}', '   '), '👑 Vote Contestant');
 });

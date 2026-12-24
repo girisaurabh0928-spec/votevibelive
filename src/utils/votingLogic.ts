@@ -291,6 +291,10 @@ export function formatShareMessage(
     .replace('{category}', categoryLabel);
 }
 
+export function formatVoteButtonLabel(template: string, contestantName: string): string {
+  return template.replace('{name}', contestantName.trim() || 'Contestant');
+}
+
 export function buildSocialShareLinks(shareUrl: string, message: string) {
   const fullText = `${message} ${shareUrl}`;
   const encodedUrl = encodeURIComponent(shareUrl);
