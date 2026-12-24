@@ -1,0 +1,6 @@
+{
+  "name": "VoteVibeLive",
+  "description": "Immersive 3D global community voting competition platform. Share your profile, collect votes across six categories, and compete in the 15-day $100 USD championship.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

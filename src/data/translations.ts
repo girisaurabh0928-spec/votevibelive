@@ -1,0 +1,984 @@
+import type { CategoryId, Language } from '../types';
+
+export const CATEGORY_IDS: CategoryId[] = [
+  'all',
+  'cutest-pets',
+  'best-creators',
+  'streetwear',
+  'photography',
+  'gaming',
+  'talent',
+];
+
+export interface TranslationDict {
+  brand: string;
+  nav: {
+    categories: string;
+    podium: string;
+    leaderboard: string;
+    rules: string;
+    admin: string;
+    enterFree: string;
+    langToggle: string;
+    menuOpen: string;
+    menuClose: string;
+  };
+  hero: {
+    kicker: string;
+    headlineLine1: string;
+    headlineLine2: string;
+    prizeBanner: string;
+    prizeSubBanner: string;
+    subheading: string;
+    exploreCta: string;
+    enterCta: string;
+    countdownTitle: string;
+    days: string;
+    hours: string;
+    minutes: string;
+    seconds: string;
+    eligibilityNote: string;
+    liveStatsEntries: string;
+    liveStatsVotes: string;
+    liveStatsCategories: string;
+    liveStatsPrize: string;
+    sceneHint: string;
+  };
+  vault: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    prizeLabel: string;
+    scheduleLabel: string;
+    eligibilityLabel: string;
+    verificationLabel: string;
+    verificationBody: string;
+    termsAction: string;
+    coinCaption: string;
+    cycleEnds: string;
+  };
+  categories: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    items: Record<CategoryId, string>;
+    showingCount: string;
+    openSlotLabel: string;
+    openSlotTitle: string;
+    openSlotCta: string;
+    demoTag: string;
+    voteBtn: string;
+    shareBtn: string;
+    votesUnit: string;
+    emptyTitle: string;
+    emptyBody: string;
+    resetFilter: string;
+    searchPlaceholder: string;
+  };
+  podium: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    first: string;
+    second: string;
+    third: string;
+    leaderBadge: string;
+    voteNow: string;
+  };
+  rising: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    momentumLabel: string;
+    referralsLabel: string;
+  };
+  leaderboard: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    rank: string;
+    contestant: string;
+    category: string;
+    votes: string;
+    referrals: string;
+    action: string;
+    sortVotes: string;
+    sortReferrals: string;
+    sortRecent: string;
+    vote: string;
+    share: string;
+  };
+  how: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    steps: Array<{
+      number: string;
+      title: string;
+      body: string;
+    }>;
+  };
+  rules: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    items: Array<{
+      title: string;
+      body: string;
+    }>;
+    backendNoticeTitle: string;
+    backendNoticeBody: string;
+  };
+  faq: {
+    kicker: string;
+    title: string;
+    items: Array<{
+      q: string;
+      a: string;
+    }>;
+  };
+  votingModal: {
+    close: string;
+    rankPrefix: string;
+    demoDisclaimer: string;
+    castVote: string;
+    votedCooldown: string;
+    shareSectionTitle: string;
+    shareUrlLabel: string;
+    copyLink: string;
+    copied: string;
+    whatsapp: string;
+    facebook: string;
+    twitter: string;
+    telegram: string;
+    downloadCard: string;
+    cardSaved: string;
+    referralsText: string;
+    sharesText: string;
+    localLimitNote: string;
+    shareMessageTemplate: string;
+  };
+  uploadModal: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    cityLabel: string;
+    cityPlaceholder: string;
+    categoryLabel: string;
+    bioLabel: string;
+    bioPlaceholder: string;
+    photoLabel: string;
+    photoHint: string;
+    choosePhoto: string;
+    removePhoto: string;
+    submit: string;
+    cancel: string;
+    validationName: string;
+    validationCity: string;
+    validationBio: string;
+    validationPhotoSize: string;
+    localPreviewNote: string;
+    successToast: string;
+  };
+  admin: {
+    title: string;
+    subtitle: string;
+    close: string;
+    lock: string;
+    previewBanner: string;
+    setupTitle: string;
+    setupBody: string;
+    setupPlaceholder: string;
+    setupConfirmPlaceholder: string;
+    setupSubmit: string;
+    unlockTitle: string;
+    unlockBody: string;
+    unlockPlaceholder: string;
+    unlockSubmit: string;
+    wrongPasscode: string;
+    shortPasscode: string;
+    mismatchPasscode: string;
+    tabs: {
+      entries: string;
+      integrity: string;
+      settings: string;
+      analytics: string;
+      ads: string;
+    };
+    actions: {
+      approve: string;
+      reject: string;
+      hide: string;
+      restore: string;
+      edit: string;
+      delete: string;
+      replacePhoto: string;
+      addContestant: string;
+      saveChanges: string;
+      cancel: string;
+      clearFlag: string;
+      resetVotes: string;
+    };
+    status: {
+      approved: string;
+      pending: string;
+      rejected: string;
+      hidden: string;
+    };
+    integrityEmpty: string;
+    integrityFlaggedHeading: string;
+    settingsSaved: string;
+    prizeAmountLabel: string;
+    seasonLabel: string;
+    startDateLabel: string;
+    endDateLabel: string;
+    cooldownHoursLabel: string;
+    maxVotesLabel: string;
+    eligibilityLabel: string;
+    analyticsVisits: string;
+    analyticsVotes: string;
+    analyticsReferrals: string;
+    analyticsShares: string;
+    analyticsTopReferrers: string;
+    analyticsByCategory: string;
+    adPolicyNote: string;
+    adModeLabels: {
+      disabled: string;
+      preview: string;
+      adsense: string;
+      adsterra: string;
+    };
+    adUnitPlaceholder: string;
+    firebaseGuideTitle: string;
+    firebaseGuideBody: string;
+  };
+  ads: {
+    label: string;
+    placementNames: Record<string, string>;
+    previewCopy: string;
+  };
+  footer: {
+    tagline: string;
+    rights: string;
+    disclaimer: string;
+    navTitle: string;
+    legalTitle: string;
+    adminLink: string;
+    rulesLink: string;
+    faqLink: string;
+    backToTop: string;
+  };
+  toasts: {
+    voteSuccess: string;
+    voteCooldown: string;
+    referralTracked: string;
+    linkCopied: string;
+    entryUpdated: string;
+    entryDeleted: string;
+    photoUpdated: string;
+    flagCleared: string;
+    adUpdated: string;
+    localReset: string;
+  };
+}
+
+export const translations: Record<Language, TranslationDict> = {
+  en: {
+    brand: 'VoteVibeLive',
+    nav: {
+      categories: 'Categories',
+      podium: 'Podium',
+      leaderboard: 'Leaderboard',
+      rules: 'Rules',
+      admin: 'Admin',
+      enterFree: 'Enter Free',
+      langToggle: 'हिंदी',
+      menuOpen: 'Open menu',
+      menuClose: 'Close menu',
+    },
+    hero: {
+      kicker: 'Global Community Voting Championship',
+      headlineLine1: 'THE WORLD VOTES.',
+      headlineLine2: 'ONE CHAMPION RISES.',
+      prizeBanner: 'WIN $100 USD IN 15 DAYS',
+      prizeSubBanner: 'Verified winner payout after official eligibility and vote integrity review.',
+      subheading:
+        'Join the global competition. Share your profile, collect community votes, and compete for the $100 championship prize.',
+      exploreCta: 'Explore Voting',
+      enterCta: 'Enter Free',
+      countdownTitle: 'Championship Countdown',
+      days: 'Days',
+      hours: 'Hours',
+      minutes: 'Min',
+      seconds: 'Sec',
+      eligibilityNote:
+        '18+ or guardian consent required where applicable. Contest dates, rules, and payout terms apply. No purchase required.',
+      liveStatsEntries: 'Showcase Slots',
+      liveStatsVotes: 'Tracked Votes',
+      liveStatsCategories: 'Categories',
+      liveStatsPrize: 'Top Prize',
+      sceneHint: 'Move pointer to orbit 3D globe',
+    },
+    vault: {
+      kicker: 'Championship Prize Vault',
+      title: 'WIN $100 USD. THE WORLD DECIDES.',
+      subtitle:
+        'Transparent prize terms, published cycle dates, and community-driven rankings across six creative categories.',
+      prizeLabel: 'Championship Award',
+      scheduleLabel: 'Competition Window',
+      eligibilityLabel: 'Entry Fee & Access',
+      verificationLabel: 'Payout Verification',
+      verificationBody:
+        'Prize payouts are issued only after the 15-day window closes and entries pass eligibility and anti-abuse review. Fictional demo profiles are excluded from winning.',
+      termsAction: 'Read Eligibility Terms',
+      coinCaption: 'Interactive 3D Championship Medallion',
+      cycleEnds: 'Cycle closes',
+    },
+    categories: {
+      kicker: 'Live Competition Categories',
+      title: 'Discover & Vote Across 15 Slots',
+      subtitle:
+        'Six demo profiles illustrate the experience across every category. Nine open showcase slots are ready for free community submissions.',
+      items: {
+        all: 'All Categories',
+        'cutest-pets': 'Cutest Pets',
+        'best-creators': 'Best Creators',
+        streetwear: 'Streetwear',
+        photography: 'Photography',
+        gaming: 'Gaming',
+        talent: 'Talent',
+      },
+      showingCount: 'Showing',
+      openSlotLabel: 'Open Slot',
+      openSlotTitle: 'Claim this showcase spot',
+      openSlotCta: 'Enter Free',
+      demoTag: 'DEMO',
+      voteBtn: 'Vote',
+      shareBtn: 'Share',
+      votesUnit: 'votes',
+      emptyTitle: 'No contestants match this filter',
+      emptyBody: 'Try switching categories or clearing your search query.',
+      resetFilter: 'Show All Categories',
+      searchPlaceholder: 'Search name or city',
+    },
+    podium: {
+      kicker: 'Top 3 Winners Podium',
+      title: 'Leading The Global Standings',
+      subtitle: 'Rankings update instantly as community votes are recorded in the current cycle.',
+      first: '1st Place · Gold',
+      second: '2nd Place · Silver',
+      third: '3rd Place · Bronze',
+      leaderBadge: 'Current Leader',
+      voteNow: 'Open Ballot',
+    },
+    rising: {
+      kicker: 'Rising Contenders',
+      title: 'Fastest Momentum This Cycle',
+      subtitle: 'Profiles gaining recent votes and shared-link referrals.',
+      momentumLabel: 'Recent',
+      referralsLabel: 'Referrals',
+    },
+    leaderboard: {
+      kicker: 'Global Leaderboard',
+      title: 'Live Standings & Share Reach',
+      subtitle: 'Sort by total votes, referral clicks, or recent momentum. Every contestant has a shareable link.',
+      rank: 'Rank',
+      contestant: 'Contestant',
+      category: 'Category',
+      votes: 'Votes',
+      referrals: 'Referrals',
+      action: 'Actions',
+      sortVotes: 'By Votes',
+      sortReferrals: 'By Referrals',
+      sortRecent: 'By Momentum',
+      vote: 'Vote',
+      share: 'Share',
+    },
+    how: {
+      kicker: 'How It Works',
+      title: 'Three Steps From Entry to Championship',
+      subtitle: 'Built as a share-first platform with zero visitor account friction.',
+      steps: [
+        {
+          number: '01',
+          title: 'Enter Free in Seconds',
+          body: 'Submit your name, city, category, and photo through the upload form to claim one of the open showcase slots.',
+        },
+        {
+          number: '02',
+          title: 'Share Your Unique Link',
+          body: 'Every contestant receives a direct URL (votevibelive.com/?id=...) ready for WhatsApp, Facebook, X, and Telegram.',
+        },
+        {
+          number: '03',
+          title: 'Climb & Compete for $100 USD',
+          body: 'Visitors vote directly without logging in. After the 15-day window closes, eligible top standings undergo final payout review.',
+        },
+      ],
+    },
+    rules: {
+      kicker: 'Rules & Eligibility',
+      title: 'Transparent Competition Terms',
+      subtitle: 'Clear dates, honest demo labeling, and plain-language voting standards.',
+      items: [
+        {
+          title: 'Free Entry & Eligibility',
+          body: 'No purchase or payment is required to enter or vote. Entrants must hold rights to the photo they submit and comply with local age and sweepstakes rules.',
+        },
+        {
+          title: 'Prize & Payout Verification',
+          body: 'The $100 USD championship prize is awarded to the verified eligible winner following the 15-day cycle. Demo profiles are clearly labeled and cannot claim real prizes.',
+        },
+        {
+          title: 'Fair Voting Policy',
+          body: 'Artificial votes, automated scripts, or deceptive link farms violate competition rules. Entries with suspicious vote spikes may be paused for manual admin review.',
+        },
+        {
+          title: 'Content & Safety Standards',
+          body: 'Submissions must be respectful, safe for all audiences, and free of copyright violations. Administrators may hide or remove entries that violate guidelines.',
+        },
+      ],
+      backendNoticeTitle: 'Local Preview Storage Notice',
+      backendNoticeBody:
+        'Firebase cloud setup was declined for this workspace, so entries, votes, referrals, and admin changes persist locally in your browser via localStorage. Browser-only voting limits are not tamper-proof; connect Firebase Authentication, Cloud Firestore, Firebase Storage, and server-side validation before opening a real public prize competition.',
+    },
+    faq: {
+      kicker: 'FAQ',
+      title: 'Frequently Asked Questions',
+      items: [
+        {
+          q: 'Do voters need to create an account or log in?',
+          a: 'No. Regular visitors can browse contestants, share links, and vote without registering. Only administrators authenticate to manage entries, review votes, and update settings.',
+        },
+        {
+          q: 'Are the six initial contestants real competitors?',
+          a: 'No. Cooper, Chloe, Milo, Sienna, Liam, and Ava are clearly labeled DEMO profiles created with illustrative imagery to preview the layout and voting flow. They are not real competition entrants.',
+        },
+        {
+          q: 'How do unique contestant sharing links work?',
+          a: 'Each profile gets a direct URL formatted as ?id=CONTESTANT_ID. Opening that link automatically displays the contestant ballot modal and records a referral visit.',
+        },
+        {
+          q: 'How are advertisements kept unobtrusive?',
+          a: 'All nine responsive ad containers sit in clearly separated bands labeled Advertisement Slot. None overlap voting or upload buttons, auto-refresh artificially, or force impressions.',
+        },
+        {
+          q: 'Can I switch between English and Hindi?',
+          a: 'Yes. Use the language toggle in the header to switch every headline, button, modal, category, rule, and admin label between English (US) and Hindi (हिंदी). Your choice persists automatically.',
+        },
+      ],
+    },
+    votingModal: {
+      close: 'Close modal',
+      rankPrefix: 'Live Rank',
+      demoDisclaimer: 'DEMO Profile — Illustrative sample entry, not eligible for real prize payout.',
+      castVote: 'Cast Vote',
+      votedCooldown: 'Voted in current cooldown',
+      shareSectionTitle: 'Share-First Boost (WhatsApp & Social)',
+      shareUrlLabel: 'Unique Shareable URL',
+      copyLink: 'Copy Link',
+      copied: 'Copied',
+      whatsapp: 'WhatsApp',
+      facebook: 'Facebook',
+      twitter: 'X',
+      telegram: 'Telegram',
+      downloadCard: 'Download Share Card',
+      cardSaved: 'Share card downloaded',
+      referralsText: 'referrals',
+      sharesText: 'shares',
+      localLimitNote:
+        'Browser-local vote cooldown is active in this preview. Production contests require server-side verification.',
+      shareMessageTemplate:
+        'Vote for {name} ({city}) in VoteVibeLive ({category})! Help climb the global leaderboard for the $100 USD championship:',
+    },
+    uploadModal: {
+      kicker: 'Free Competition Entry',
+      title: 'Claim Your Showcase Slot',
+      subtitle: 'Add your photo and details to appear immediately in the live voting grid.',
+      nameLabel: 'Contestant or Pet Name',
+      namePlaceholder: 'e.g. Mateo or Luna',
+      cityLabel: 'City & State / Country',
+      cityPlaceholder: 'e.g. Seattle, WA',
+      categoryLabel: 'Category',
+      bioLabel: 'Short Tagline or Bio',
+      bioPlaceholder: 'Tell voters what makes this entry stand out.',
+      photoLabel: 'Entry Photo',
+      photoHint: 'PNG, JPG, or WebP. Automatically resized cleanly for browser preview storage.',
+      choosePhoto: 'Upload Photo',
+      removePhoto: 'Remove',
+      submit: 'Publish Free Entry',
+      cancel: 'Cancel',
+      validationName: 'Please enter a name between 2 and 40 characters.',
+      validationCity: 'Please enter a city between 2 and 45 characters.',
+      validationBio: 'Please write a short bio between 10 and 180 characters.',
+      validationPhotoSize: 'Photo file is too large. Choose an image under 6 MB.',
+      localPreviewNote:
+        'Saved locally in your browser in this preview mode. Connect Firebase Storage & Firestore for cross-device uploads.',
+      successToast: 'Your entry is now live in the voting grid.',
+    },
+    admin: {
+      title: 'Admin Console',
+      subtitle: 'Manage entries, review vote integrity, edit dates & prize terms, and configure all 9 ad placements.',
+      close: 'Close Admin',
+      lock: 'Lock Console',
+      previewBanner:
+        'Local preview admin gate (Firebase setup was declined). Your passcode is hashed in localStorage using SHA-256. Connect Firebase Auth + Firestore Security Rules before public deployment.',
+      setupTitle: 'First-Run Admin Setup',
+      setupBody:
+        'No admin passcode exists yet in this browser. Create a local passcode (minimum 6 characters) to unlock the Admin Console.',
+      setupPlaceholder: 'Create passcode (6+ characters)',
+      setupConfirmPlaceholder: 'Confirm passcode',
+      setupSubmit: 'Set Passcode & Open Console',
+      unlockTitle: 'Administrator Verification',
+      unlockBody: 'Enter your configured local admin passcode to access moderation and competition controls.',
+      unlockPlaceholder: 'Enter passcode',
+      unlockSubmit: 'Unlock Console',
+      wrongPasscode: 'Passcode did not match. Please try again.',
+      shortPasscode: 'Passcode must be at least 6 characters long.',
+      mismatchPasscode: 'Passcodes do not match.',
+      tabs: {
+        entries: 'Entries',
+        integrity: 'Vote Review',
+        settings: 'Competition',
+        analytics: 'Referrals & Analytics',
+        ads: 'Ad Placements',
+      },
+      actions: {
+        approve: 'Approve',
+        reject: 'Reject',
+        hide: 'Hide',
+        restore: 'Restore',
+        edit: 'Edit',
+        delete: 'Delete',
+        replacePhoto: 'Replace Photo',
+        addContestant: 'Add Entry',
+        saveChanges: 'Save Changes',
+        cancel: 'Cancel',
+        clearFlag: 'Clear Flag',
+        resetVotes: 'Reset Votes',
+      },
+      status: {
+        approved: 'Approved',
+        pending: 'Pending',
+        rejected: 'Rejected',
+        hidden: 'Hidden',
+      },
+      integrityEmpty: 'No suspicious vote bursts flagged in the current session.',
+      integrityFlaggedHeading: 'Flagged Rapid-Vote Activity',
+      settingsSaved: 'Competition settings saved.',
+      prizeAmountLabel: 'Prize Amount (USD)',
+      seasonLabel: 'Cycle Label',
+      startDateLabel: 'Start Date & Time',
+      endDateLabel: 'End Date & Time',
+      cooldownHoursLabel: 'Local Vote Cooldown (Hours)',
+      maxVotesLabel: 'Max Daily Votes (Local)',
+      eligibilityLabel: 'Eligibility Summary',
+      analyticsVisits: 'Total Visits',
+      analyticsVotes: 'Total Votes',
+      analyticsReferrals: 'Referral Clicks',
+      analyticsShares: 'Share Actions',
+      analyticsTopReferrers: 'Top Referral Performers',
+      analyticsByCategory: 'Votes by Category',
+      adPolicyNote:
+        'Unapproved external ad scripts are never auto-injected. Configure Google AdSense or Adsterra slot IDs below; no automatic refresh or forced impressions are permitted.',
+      adModeLabels: {
+        disabled: 'Hidden',
+        preview: 'Reserved Frame',
+        adsense: 'Google AdSense',
+        adsterra: 'Adsterra',
+      },
+      adUnitPlaceholder: 'Unit / Zone ID (optional)',
+      firebaseGuideTitle: 'Ready to upgrade to Firebase?',
+      firebaseGuideBody:
+        'For live public launches: enable Firebase Auth (Google Sign-In for admins only), Cloud Firestore with server-validated vote limits (e.g. via Cloud Functions), and Firebase Storage rules restricting upload MIME types and file sizes.',
+    },
+    ads: {
+      label: 'Advertisement',
+      placementNames: {
+        'ad-top': 'Below Hero Banner',
+        'ad-prize': 'Below Prize Vault',
+        'ad-category': 'Below Categories',
+        'ad-middle': 'Between Contestant Cards',
+        'ad-leaderboard': 'Below Leaderboard',
+        'ad-rising': 'Rising Contenders Band',
+        'ad-how': 'Below How It Works',
+        'ad-bottom': 'Pre-Footer Banner',
+        'ad-footer': 'Footer Placement',
+      },
+      previewCopy: 'Responsive ad slot reserved · Zero overlap with voting or upload controls',
+    },
+    footer: {
+      tagline: 'Global 3D community voting platform designed for transparent share-first competitions.',
+      rights: 'VoteVibeLive. All rights reserved.',
+      disclaimer:
+        'Sample profiles labeled DEMO are fictional illustrations. Official prize awards require eligibility and server-side vote verification.',
+      navTitle: 'Explore',
+      legalTitle: 'Information',
+      adminLink: 'Admin Console',
+      rulesLink: 'Rules & Eligibility',
+      faqLink: 'FAQ',
+      backToTop: 'Back to top',
+    },
+    toasts: {
+      voteSuccess: 'Vote recorded for {name}.',
+      voteCooldown: 'Cooldown active for {name}. Share their link to invite more votes.',
+      referralTracked: 'Referral link verified for {name}.',
+      linkCopied: 'Shareable link copied to clipboard.',
+      entryUpdated: 'Entry updated.',
+      entryDeleted: 'Entry deleted.',
+      photoUpdated: 'Contestant photo replaced.',
+      flagCleared: 'Suspicious vote flag cleared.',
+      adUpdated: 'Ad placement configuration saved.',
+      localReset: 'Local preview data reset.',
+    },
+  },
+  hi: {
+    brand: 'VoteVibeLive',
+    nav: {
+      categories: 'श्रेणियाँ',
+      podium: 'पोडियम',
+      leaderboard: 'लीडरबोर्ड',
+      rules: 'नियम',
+      admin: 'एडमिन',
+      enterFree: 'मुफ़्त प्रवेश',
+      langToggle: 'English',
+      menuOpen: 'मेनू खोलें',
+      menuClose: 'मेनू बंद करें',
+    },
+    hero: {
+      kicker: 'ग्लोबल कम्युनिटी वोटिंग चैंपियनशिप',
+      headlineLine1: 'दुनिया वोट करती है।',
+      headlineLine2: 'एक चैंपियन जीतता है।',
+      prizeBanner: '15 दिनों में $100 USD जीतें',
+      prizeSubBanner: 'पात्रता और वोट सुरक्षा समीक्षा के बाद सत्यापित विजेता को पुरस्कार भुगतान।',
+      subheading:
+        'ग्लोबल प्रतियोगिता में शामिल हों। अपनी प्रोफ़ाइल शेयर करें, कम्युनिटी वोट इकट्ठा करें और $100 चैंपियनशिप पुरस्कार के लिए प्रतिस्पर्धा करें।',
+      exploreCta: 'वोटिंग देखें',
+      enterCta: 'मुफ़्त प्रवेश करें',
+      countdownTitle: 'चैंपियनशिप काउंटडाउन',
+      days: 'दिन',
+      hours: 'घंटे',
+      minutes: 'मिनट',
+      seconds: 'सेकंड',
+      eligibilityNote:
+        'जहाँ लागू हो वहाँ 18+ या अभिभावक अनुमति आवश्यक। तिथियाँ, नियम और भुगतान शर्तें लागू। कोई खरीदारी आवश्यक नहीं।',
+      liveStatsEntries: 'शोकेस स्लॉट',
+      liveStatsVotes: 'दर्ज वोट',
+      liveStatsCategories: 'श्रेणियाँ',
+      liveStatsPrize: 'शीर्ष पुरस्कार',
+      sceneHint: '3D ग्लोब घुमाने के लिए पॉइंटर हिलाएँ',
+    },
+    vault: {
+      kicker: 'चैंपियनशिप प्राइज़ वॉल्ट',
+      title: '$100 USD जीतें। दुनिया तय करती है।',
+      subtitle: 'छह रचनात्मक श्रेणियों में पारदर्शी पुरस्कार शर्तें, स्पष्ट तिथियाँ और कम्युनिटी रैंकिंग।',
+      prizeLabel: 'चैंपियनशिप पुरस्कार',
+      scheduleLabel: 'प्रतियोगिता अवधि',
+      eligibilityLabel: 'प्रवेश शुल्क',
+      verificationLabel: 'भुगतान सत्यापन',
+      verificationBody:
+        'पुरस्कार भुगतान केवल 15 दिनों की अवधि समाप्त होने और पात्रता व निष्पक्षता जांच के बाद किया जाता है। DEMO प्रोफ़ाइल पुरस्कार की पात्र नहीं हैं।',
+      termsAction: 'पात्रता नियम पढ़ें',
+      coinCaption: 'इंटरएक्टिव 3D चैंपियनशिप मेडलियन',
+      cycleEnds: 'चक्र समाप्त होगा',
+    },
+    categories: {
+      kicker: 'लाइव प्रतियोगिता श्रेणियाँ',
+      title: '15 स्लॉट देखें और वोट करें',
+      subtitle:
+        'छह DEMO प्रोफ़ाइल हर श्रेणी का अनुभव दिखाती हैं। नौ ओपन शोकेस स्लॉट मुफ़्त कम्युनिटी प्रविष्टियों के लिए उपलब्ध हैं।',
+      items: {
+        all: 'सभी श्रेणियाँ',
+        'cutest-pets': 'सबसे प्यारे पालतू',
+        'best-creators': 'सर्वश्रेष्ठ क्रिएटर्स',
+        streetwear: 'स्ट्रीटवियर',
+        photography: 'फ़ोटोग्राफ़ी',
+        gaming: 'गेमिंग',
+        talent: 'टैलेंट',
+      },
+      showingCount: 'दिखा रहे हैं',
+      openSlotLabel: 'खाली स्लॉट',
+      openSlotTitle: 'यह शोकेस स्थान पाएं',
+      openSlotCta: 'मुफ़्त प्रवेश',
+      demoTag: 'DEMO',
+      voteBtn: 'वोट करें',
+      shareBtn: 'शेयर',
+      votesUnit: 'वोट',
+      emptyTitle: 'इस फ़िल्टर से कोई प्रतिभागी नहीं मिला',
+      emptyBody: 'श्रेणी बदलें या खोज शब्द साफ़ करें।',
+      resetFilter: 'सभी श्रेणियाँ दिखाएँ',
+      searchPlaceholder: 'नाम या शहर खोजें',
+    },
+    podium: {
+      kicker: 'शीर्ष 3 विजेता पोडियम',
+      title: 'ग्लोबल रैंकिंग में आगे',
+      subtitle: 'वोट दर्ज होने के साथ रैंकिंग तुरंत अपडेट होती है।',
+      first: 'प्रथम स्थान · गोल्ड',
+      second: 'द्वितीय स्थान · सिल्वर',
+      third: 'तृतीय स्थान · ब्रॉन्ज़',
+      leaderBadge: 'वर्तमान लीडर',
+      voteNow: 'वोट कार्ड खोलें',
+    },
+    rising: {
+      kicker: 'उभरते प्रतिभागी',
+      title: 'इस चक्र में तेज़ बढ़त',
+      subtitle: 'वे प्रोफ़ाइल जिन्हें हाल ही में अधिक वोट और शेयर रेफ़रल मिले हैं।',
+      momentumLabel: 'हालिया',
+      referralsLabel: 'रेफ़रल',
+    },
+    leaderboard: {
+      kicker: 'ग्लोबल लीडरबोर्ड',
+      title: 'लाइव रैंकिंग और शेयर पहुँच',
+      subtitle: 'कुल वोट, रेफ़रल क्लिक या हालिया बढ़त से क्रमबद्ध करें। हर प्रतिभागी का अपना शेयर लिंक है।',
+      rank: 'रैंक',
+      contestant: 'प्रतिभागी',
+      category: 'श्रेणी',
+      votes: 'वोट',
+      referrals: 'रेफ़रल',
+      action: 'कार्य',
+      sortVotes: 'वोट के अनुसार',
+      sortReferrals: 'रेफ़रल के अनुसार',
+      sortRecent: 'बढ़त के अनुसार',
+      vote: 'वोट',
+      share: 'शेयर',
+    },
+    how: {
+      kicker: 'यह कैसे काम करता है',
+      title: 'प्रवेश से चैंपियनशिप तक तीन कदम',
+      subtitle: 'बिना अकाउंट बनाए वोट करने वाला शेयर-फ़र्स्ट प्लेटफ़ॉर्म।',
+      steps: [
+        {
+          number: '01',
+          title: 'सेकंडों में मुफ़्त प्रवेश करें',
+          body: 'अपना नाम, शहर, श्रेणी और फ़ोटो अपलोड करके किसी भी खाली शोकेस स्लॉट को तुरंत प्राप्त करें।',
+        },
+        {
+          number: '02',
+          title: 'अपना यूनिक लिंक शेयर करें',
+          body: 'हर प्रतिभागी को WhatsApp, Facebook, X और Telegram के लिए एक सीधा लिंक (votevibelive.com/?id=...) मिलता है।',
+        },
+        {
+          number: '03',
+          title: 'आगे बढ़ें और $100 USD के लिए खेलें',
+          body: 'दर्शक बिना लॉगिन किए सीधे वोट करते हैं। 15 दिनों के बाद सत्यापित विजेता की घोषणा होती है।',
+        },
+      ],
+    },
+    rules: {
+      kicker: 'नियम और पात्रता',
+      title: 'पारदर्शी प्रतियोगिता शर्तें',
+      subtitle: 'स्पष्ट तिथियाँ, ईमानदार DEMO लेबलिंग और निष्पक्ष वोटिंग मानक।',
+      items: [
+        {
+          title: 'मुफ़्त प्रवेश और पात्रता',
+          body: 'प्रवेश या वोट करने के लिए कोई भुगतान आवश्यक नहीं है। प्रतिभागियों के पास अपनी फ़ोटो के अधिकार होने चाहिए और स्थानीय आयु नियमों का पालन अनिवार्य है।',
+        },
+        {
+          title: 'पुरस्कार और भुगतान सत्यापन',
+          body: '15 दिन का चक्र समाप्त होने के बाद सत्यापित पात्र विजेता को $100 USD का पुरस्कार दिया जाता है। DEMO प्रोफ़ाइल वास्तविक पुरस्कार के योग्य नहीं हैं।',
+        },
+        {
+          title: 'निष्पक्ष वोटिंग नीति',
+          body: 'नकली वोट, ऑटोमेटेड स्क्रिप्ट या भ्रामक लिंक पूरी तरह वर्जित हैं। संदिग्ध वोट उछाल वाली प्रविष्टियों को एडमिन समीक्षा के लिए रोका जा सकता है।',
+        },
+        {
+          title: 'सामग्री और सुरक्षा मानक',
+          body: 'सभी प्रविष्टियाँ सम्मानजनक और कॉपीराइट-मुक्त होनी चाहिए। नियमों का उल्लंघन करने वाली प्रविष्टियाँ एडमिन द्वारा छिपाई या हटाई जा सकती हैं।',
+        },
+      ],
+      backendNoticeTitle: 'लोकल प्रीव्यू स्टोरेज सूचना',
+      backendNoticeBody:
+        'इस वर्कस्पेस में Firebase सेटअप अस्वीकार किया गया था, इसलिए प्रविष्टियाँ, वोट, रेफ़रल और एडमिन बदलाव आपके ब्राउज़र के localStorage में सुरक्षित हैं। केवल ब्राउज़र-आधारित सीमाएँ सुरक्षित नहीं मानी जा सकतीं; वास्तविक सार्वजनिक पुरस्कार प्रतियोगिता से पहले Firebase Auth, Firestore, Storage और सर्वर-साइड सत्यापन जोड़ें।',
+    },
+    faq: {
+      kicker: 'सामान्य प्रश्न',
+      title: 'अक्सर पूछे जाने वाले प्रश्न',
+      items: [
+        {
+          q: 'क्या वोट देने के लिए अकाउंट बनाना ज़रूरी है?',
+          a: 'नहीं। सामान्य दर्शक बिना लॉगिन किए वोट कर सकते हैं और लिंक शेयर कर सकते हैं। केवल एडमिन ही प्रबंधन के लिए लॉगिन करते हैं।',
+        },
+        {
+          q: 'क्या शुरुआती छह प्रतिभागी वास्तविक हैं?',
+          a: 'नहीं। Cooper, Chloe, Milo, Sienna, Liam और Ava स्पष्ट रूप से DEMO प्रोफ़ाइल हैं जो प्लेटफ़ॉर्म के अनुभव को दिखाने के लिए जोड़ी गई हैं।',
+        },
+        {
+          q: 'यूनिक शेयरिंग लिंक कैसे काम करते हैं?',
+          a: 'हर प्रोफ़ाइल का URL ?id=CONTESTANT_ID होता है। इसे खोलते ही सीधे उस प्रतिभागी का वोट कार्ड खुलता है और रेफ़रल विज़िट दर्ज होती है।',
+        },
+        {
+          q: 'विज्ञापनों को सुरक्षित और साफ़ कैसे रखा गया है?',
+          a: 'सभी नौ रिस्पॉन्सिव विज्ञापन स्लॉट स्पष्ट रूप से अलग हैं और किसी भी वोटिंग या अपलोड बटन को नहीं ढकते। कोई ऑटो-रिफ़्रेश नहीं होता।',
+        },
+        {
+          q: 'क्या मैं English और हिंदी बदल सकता हूँ?',
+          a: 'हाँ। हेडर में भाषा बटन से पूरा इंटरफ़ेस English (US) और हिंदी के बीच बदलें। आपकी पसंद अपने आप सेव रहेगी।',
+        },
+      ],
+    },
+    votingModal: {
+      close: 'मॉडल बंद करें',
+      rankPrefix: 'लाइव रैंक',
+      demoDisclaimer: 'DEMO प्रोफ़ाइल — यह केवल उदाहरण प्रविष्टि है और वास्तविक पुरस्कार की पात्र नहीं है।',
+      castVote: 'वोट दें',
+      votedCooldown: 'वर्तमान कूलडाउन में वोट दर्ज',
+      shareSectionTitle: 'शेयर-फ़र्स्ट बूस्ट (WhatsApp और सोशल)',
+      shareUrlLabel: 'यूनिक शेयर करने योग्य URL',
+      copyLink: 'लिंक कॉपी करें',
+      copied: 'कॉपी हो गया',
+      whatsapp: 'WhatsApp',
+      facebook: 'Facebook',
+      twitter: 'X',
+      telegram: 'Telegram',
+      downloadCard: 'शेयर कार्ड डाउनलोड करें',
+      cardSaved: 'शेयर कार्ड सेव हुआ',
+      referralsText: 'रेफ़रल',
+      sharesText: 'शेयर',
+      localLimitNote:
+        'इस प्रीव्यू में ब्राउज़र-लोकल वोट कूलडाउन सक्रिय है। वास्तविक प्रतियोगिता के लिए सर्वर-साइड जांच आवश्यक है।',
+      shareMessageTemplate:
+        'VoteVibeLive ({category}) में {name} ({city}) को वोट दें! $100 USD चैंपियनशिप लीडरबोर्ड में आगे बढ़ने में मदद करें:',
+    },
+    uploadModal: {
+      kicker: 'मुफ़्त प्रतियोगिता प्रवेश',
+      title: 'अपना शोकेस स्लॉट बुक करें',
+      subtitle: 'लाइव वोटिंग ग्रिड में तुरंत दिखने के लिए अपनी फ़ोटो और विवरण जोड़ें।',
+      nameLabel: 'प्रतिभागी या पालतू का नाम',
+      namePlaceholder: 'जैसे आरव या लूना',
+      cityLabel: 'शहर और राज्य / देश',
+      cityPlaceholder: 'जैसे मुंबई, भारत या Austin, TX',
+      categoryLabel: 'श्रेणी',
+      bioLabel: 'संक्षिप्त विवरण',
+      bioPlaceholder: 'दर्शकों को बताएँ कि आपकी प्रविष्टि क्यों खास है।',
+      photoLabel: 'प्रविष्टि फ़ोटो',
+      photoHint: 'PNG, JPG, या WebP। ब्राउज़र प्रीव्यू स्टोरेज के लिए अपने आप रीसाइज़ होती है।',
+      choosePhoto: 'फ़ोटो अपलोड करें',
+      removePhoto: 'हटाएँ',
+      submit: 'मुफ़्त प्रविष्टि प्रकाशित करें',
+      cancel: 'रद्द करें',
+      validationName: 'कृपया 2 से 40 अक्षरों के बीच नाम दर्ज करें।',
+      validationCity: 'कृपया 2 से 45 अक्षरों के बीच शहर दर्ज करें।',
+      validationBio: 'कृपया 10 से 180 अक्षरों का संक्षिप्त विवरण लिखें।',
+      validationPhotoSize: 'फ़ोटो फ़ाइल बहुत बड़ी है। 6 MB से छोटी छवि चुनें।',
+      localPreviewNote:
+        'इस प्रीव्यू मोड में प्रविष्टि आपके ब्राउज़र में लोकल सेव होती है। सभी डिवाइस पर सिंक के लिए Firebase जोड़ें।',
+      successToast: 'आपकी प्रविष्टि अब वोटिंग ग्रिड में लाइव है।',
+    },
+    admin: {
+      title: 'एडमिन कंसोल',
+      subtitle: 'प्रविष्टियाँ प्रबंधित करें, वोट समीक्षा करें, पुरस्कार तिथियाँ बदलें और सभी 9 विज्ञापन स्लॉट नियंत्रित करें।',
+      close: 'एडमिन बंद करें',
+      lock: 'कंसोल लॉक करें',
+      previewBanner:
+        'लोकल प्रीव्यू एडमिन गेट (Firebase सेटअप अस्वीकार किया गया था)। पासकोड SHA-256 से localStorage में हैश किया जाता है। लाइव लॉन्च से पहले Firebase Auth और Firestore नियम जोड़ें।',
+      setupTitle: 'पहली बार एडमिन सेटअप',
+      setupBody: 'इस ब्राउज़र में अभी कोई एडमिन पासकोड नहीं है। कंसोल खोलने के लिए नया पासकोड (कम से कम 6 अक्षर) बनाएँ।',
+      setupPlaceholder: 'पासकोड बनाएँ (6+ अक्षर)',
+      setupConfirmPlaceholder: 'पासकोड की पुष्टि करें',
+      setupSubmit: 'पासकोड सेट करें और खोलें',
+      unlockTitle: 'एडमिन सत्यापन',
+      unlockBody: 'प्रबंधन और प्रतियोगिता नियंत्रण खोलने के लिए अपना लोकल एडमिन पासकोड दर्ज करें।',
+      unlockPlaceholder: 'पासकोड दर्ज करें',
+      unlockSubmit: 'कंसोल खोलें',
+      wrongPasscode: 'पासकोड गलत है। कृपया पुनः प्रयास करें।',
+      shortPasscode: 'पासकोड कम से कम 6 अक्षरों का होना चाहिए।',
+      mismatchPasscode: 'दोनों पासकोड मेल नहीं खाते।',
+      tabs: {
+        entries: 'प्रविष्टियाँ',
+        integrity: 'वोट समीक्षा',
+        settings: 'प्रतियोगिता',
+        analytics: 'रेफ़रल और विश्लेषण',
+        ads: 'विज्ञापन स्लॉट',
+      },
+      actions: {
+        approve: 'स्वीकृत करें',
+        reject: 'अस्वीकार करें',
+        hide: 'छिपाएँ',
+        restore: 'वापस लाएँ',
+        edit: 'संपादित करें',
+        delete: 'हटाएँ',
+        replacePhoto: 'फ़ोटो बदलें',
+        addContestant: 'प्रविष्टि जोड़ें',
+        saveChanges: 'बदलाव सहेजें',
+        cancel: 'रद्द करें',
+        clearFlag: 'फ़्लैग हटाएँ',
+        resetVotes: 'वोट रीसेट करें',
+      },
+      status: {
+        approved: 'स्वीकृत',
+        pending: 'लंबित',
+        rejected: 'अस्वीकृत',
+        hidden: 'छिपी हुई',
+      },
+      integrityEmpty: 'वर्तमान सत्र में कोई संदिग्ध वोट गतिविधि फ़्लैग नहीं है।',
+      integrityFlaggedHeading: 'फ़्लैग की गई तेज़ वोट गतिविधि',
+      settingsSaved: 'प्रतियोगिता सेटिंग्स सेव हो गईं।',
+      prizeAmountLabel: 'पुरस्कार राशि (USD)',
+      seasonLabel: 'चक्र नाम',
+      startDateLabel: 'प्रारंभ तिथि और समय',
+      endDateLabel: 'समाप्ति तिथि और समय',
+      cooldownHoursLabel: 'लोकल वोट कूलडाउन (घंटे)',
+      maxVotesLabel: 'अधिकतम दैनिक वोट (लोकल)',
+      eligibilityLabel: 'पात्रता सारांश',
+      analyticsVisits: 'कुल विज़िट',
+      analyticsVotes: 'कुल वोट',
+      analyticsReferrals: 'रेफ़रल क्लिक',
+      analyticsShares: 'शेयर एक्शन',
+      analyticsTopReferrers: 'शीर्ष रेफ़रल प्रदर्शन',
+      analyticsByCategory: 'श्रेणी अनुसार वोट',
+      adPolicyNote:
+        'बिना अनुमति वाली बाहरी विज्ञापन स्क्रिप्ट ऑटो-लोड नहीं होती हैं। नीचे AdSense या Adsterra आईडी सेट करें; कोई ऑटो-रिफ़्रेश या ज़बरदस्ती इम्प्रेशन नहीं।',
+      adModeLabels: {
+        disabled: 'बंद',
+        preview: 'रिज़र्व फ्रेम',
+        adsense: 'Google AdSense',
+        adsterra: 'Adsterra',
+      },
+      adUnitPlaceholder: 'यूनिट / ज़ोन ID (वैकल्पिक)',
+      firebaseGuideTitle: 'Firebase में अपग्रेड करने के लिए तैयार?',
+      firebaseGuideBody:
+        'लाइव लॉन्च के लिए Firebase Auth (केवल एडमिन Google साइन-इन), Cloud Firestore (सर्वर-सत्यापित वोट सीमाओं के साथ), और Firebase Storage नियम सक्षम करें।',
+    },
+    ads: {
+      label: 'विज्ञापन',
+      placementNames: {
+        'ad-top': 'हीरो के नीचे बैनर',
+        'ad-prize': 'प्राइज़ वॉल्ट के नीचे',
+        'ad-category': 'श्रेणियों के नीचे',
+        'ad-middle': 'प्रतिभागी कार्ड के बीच',
+        'ad-leaderboard': 'लीडरबोर्ड के नीचे',
+        'ad-rising': 'उभरते प्रतिभागी बैंड',
+        'ad-how': 'यह कैसे काम करता है के नीचे',
+        'ad-bottom': 'फ़ुटर से पहले बैनर',
+        'ad-footer': 'फ़ुटर स्थान',
+      },
+      previewCopy: 'रिस्पॉन्सिव विज्ञापन स्लॉट · वोटिंग और अपलोड बटन से पूरी तरह अलग',
+    },
+    footer: {
+      tagline: 'पारदर्शी शेयर-फ़र्स्ट प्रतियोगिताओं के लिए 3D ग्लोबल कम्युनिटी वोटिंग प्लेटफ़ॉर्म।',
+      rights: 'VoteVibeLive. सर्वाधिकार सुरक्षित।',
+      disclaimer:
+        'DEMO लेबल वाली प्रोफ़ाइल केवल काल्पनिक उदाहरण हैं। वास्तविक पुरस्कार भुगतान के लिए पात्रता और सर्वर सत्यापन अनिवार्य है।',
+      navTitle: 'देखें',
+      legalTitle: 'जानकारी',
+      adminLink: 'एडमिन कंसोल',
+      rulesLink: 'नियम और पात्रता',
+      faqLink: 'सामान्य प्रश्न',
+      backToTop: 'ऊपर जाएँ',
+    },
+    toasts: {
+      voteSuccess: '{name} के लिए वोट दर्ज हुआ।',
+      voteCooldown: '{name} के लिए कूलडाउन सक्रिय है। अधिक वोट के लिए उनका लिंक शेयर करें।',
+      referralTracked: '{name} के लिए रेफ़रल लिंक सत्यापित हुआ।',
+      linkCopied: 'शेयर करने योग्य लिंक कॉपी हो गया।',
+      entryUpdated: 'प्रविष्टि अपडेट हो गई।',
+      entryDeleted: 'प्रविष्टि हटा दी गई।',
+      photoUpdated: 'प्रतिभागी फ़ोटो बदल दी गई।',
+      flagCleared: 'संदिग्ध वोट फ़्लैग हटा दिया गया।',
+      adUpdated: 'विज्ञापन स्लॉट सेटिंग सेव हो गई।',
+      localReset: 'लोकल प्रीव्यू डेटा रीसेट हुआ।',
+    },
+  },
+};

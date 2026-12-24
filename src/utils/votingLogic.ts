@@ -1,0 +1,240 @@
+import type { CategoryId, Contestant, EntrySubmissionInput, Language, VoteRecord } from '../types';
+
+export interface RankedContestant extends Contestant {
+  rank: number;
+}
+
+export interface CountdownParts {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  ended: boolean;
+}
+
+export interface ValidationErrors {
+  name?: string;
+  city?: string;
+  bio?: string;
+  photoDataUrl?: string;
+}
+
+/**
+ * Accepts only safe http/https URLs, root-relative app asset paths, or raster image data URLs.
+ */
+export function isSafeImageUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/src/assets/')) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Computes deterministic 1-indexed standings across active (approved, non-open) contestants.
+ */
+export function rankContestants(contestants: Contestant[]): RankedContestant[] {
+  const active = contestants
+    .filter((c) => c.status === 'approved' && !c.isOpenSlot)
+    .slice()
+    .sort((a, b) => {
+      if (b.votes !== a.votes) return b.votes - a.votes;
+      if (b.referrals !== a.referrals) return b.referrals - a.referrals;
+      return a.slotNumber - b.slotNumber;
+    });
+
+  return active.map((c, idx) => ({
+    ...c,
+    rank: idx + 1,
+  }));
+}
+
+export function getRisingContenders(contestants: Contestant[], limit = 4): RankedContestant[] {
+  const ranked = rankContestants(contestants);
+  return ranked
+    .slice()
+    .sort((a, b) => {
+      const momentumA = a.recentVotes * 2 + a.referrals;
+      const momentumB = b.recentVotes * 2 + b.referrals;
+      if (momentumB !== momentumA) return momentumB - momentumA;
+      return b.votes - a.votes;
+    })
+    .slice(0, limit);
+}
+
+export function filterContestants(
+  contestants: Contestant[],
+  category: CategoryId,
+  searchQuery: string,
+  includeHidden = false,
+): Contestant[] {
+  const q = searchQuery.trim().toLowerCase();
+  return contestants.filter((c) => {
+    if (!includeHidden && c.status !== 'approved') return false;
+    if (category !== 'all' && c.category !== category) return false;
+    if (q) {
+      const haystack = `${c.name} ${c.city} ${c.bio} ${c.category}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+export function computeCountdown(endDateIso: string, nowMs = Date.now()): CountdownParts {
+  const targetMs = Date.parse(endDateIso);
+  if (!Number.isFinite(targetMs)) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, ended: true };
+  }
+  const diff = Math.max(0, targetMs - nowMs);
+  if (diff === 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, ended: true };
+  }
+  const totalSeconds = Math.floor(diff / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return { days, hours, minutes, seconds, ended: false };
+}
+
+export function canCastVote(
+  contestantId: string,
+  lastVotedByContestant: Record<string, string>,
+  cooldownHours: number,
+  nowMs = Date.now(),
+): { allowed: boolean; remainingMinutes: number } {
+  const lastIso = lastVotedByContestant[contestantId];
+  if (!lastIso) return { allowed: true, remainingMinutes: 0 };
+  const lastMs = Date.parse(lastIso);
+  if (!Number.isFinite(lastMs)) return { allowed: true, remainingMinutes: 0 };
+  const cooldownMs = Math.max(0, cooldownHours) * 3600 * 1000;
+  const elapsed = nowMs - lastMs;
+  if (elapsed >= cooldownMs) return { allowed: true, remainingMinutes: 0 };
+  return {
+    allowed: false,
+    remainingMinutes: Math.max(1, Math.ceil((cooldownMs - elapsed) / 60000)),
+  };
+}
+
+export function validateEntryInput(input: EntrySubmissionInput): ValidationErrors {
+  const errors: ValidationErrors = {};
+  const name = input.name.trim();
+  const city = input.city.trim();
+  const bio = input.bio.trim();
+
+  if (name.length < 2 || name.length > 40) {
+    errors.name = 'name';
+  }
+  if (city.length < 2 || city.length > 45) {
+    errors.city = 'city';
+  }
+  if (bio.length < 10 || bio.length > 180) {
+    errors.bio = 'bio';
+  }
+  if (input.photoDataUrl && !isSafeImageUrl(input.photoDataUrl)) {
+    errors.photoDataUrl = 'photo';
+  }
+  return errors;
+}
+
+export function slugifyContestantId(name: string, slotNumber: number): string {
+  const clean = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+  return `${clean || 'entry'}-${slotNumber}-${Date.now().toString(36).slice(-4)}`;
+}
+
+export function buildShareUrl(contestantId: string, origin?: string, refTag?: string): string {
+  const base = origin && origin.startsWith('http') ? origin : 'https://votevibelive.com';
+  const url = new URL('/', base);
+  url.searchParams.set('id', contestantId);
+  if (refTag) {
+    url.searchParams.set('ref', refTag.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24));
+  }
+  return url.toString();
+}
+
+export function formatShareMessage(
+  template: string,
+  contestant: Contestant,
+  categoryLabel: string,
+): string {
+  return template
+    .replace('{name}', contestant.name)
+    .replace('{city}', contestant.city)
+    .replace('{category}', categoryLabel);
+}
+
+export function buildSocialShareLinks(shareUrl: string, message: string) {
+  const fullText = `${message} ${shareUrl}`;
+  const encodedUrl = encodeURIComponent(shareUrl);
+  const encodedText = encodeURIComponent(fullText);
+  return {
+    whatsapp: `https://wa.me/?text=${encodedText}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodeURIComponent(message)}`,
+    twitter: `https://twitter.com/intent/tweet?text=${encodedText}`,
+    telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(message)}`,
+  };
+}
+
+/**
+ * Checks whether a new vote arrives inside an unusually rapid burst window for preview review.
+ */
+export function evaluateVoteSuspicion(
+  recentVotes: VoteRecord[],
+  contestantId: string,
+  voterToken: string,
+  nowMs = Date.now(),
+): { flagged: boolean; reason?: string } {
+  const windowMs = 60 * 1000;
+  const burst = recentVotes.filter((v) => {
+    const t = Date.parse(v.timestamp);
+    return Number.isFinite(t) && nowMs - t < windowMs && v.voterToken === voterToken;
+  });
+  if (burst.length >= 4) {
+    return { flagged: true, reason: '4+ rapid votes from same browser token within 60s' };
+  }
+  const sameEntryRecent = burst.filter((v) => v.contestantId === contestantId);
+  if (sameEntryRecent.length >= 2) {
+    return { flagged: true, reason: 'Duplicate entry attempt within 60s window' };
+  }
+  return { flagged: false };
+}
+
+export function formatVoteCount(count: number, lang: Language): string {
+  return new Intl.NumberFormat(lang === 'hi' ? 'hi-IN' : 'en-US').format(count);
+}
+
+export function formatDisplayDate(iso: string, lang: Language): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return '—';
+  return new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(ms));
+}
+
+export async function hashPasscode(passcode: string): Promise<string> {
+  const data = new TextEncoder().encode(`votevibelive-salt-v1:${passcode}`);
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  // Fallback deterministic non-crypto hash strictly for environments lacking SubtleCrypto
+  let h = 2166136261;
+  for (let i = 0; i < data.length; i++) {
+    h ^= data[i];
+    h = Math.imul(h, 16777619);
+  }
+  return `fb-${(h >>> 0).toString(16)}`;
+}
