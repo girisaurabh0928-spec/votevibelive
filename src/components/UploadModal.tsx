@@ -2,14 +2,16 @@ import { Camera, Crown, ImagePlus, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { TranslationDict } from '../data/translations';
-import type { Contestant, EntrySubmissionInput } from '../types';
+import type { Contestant, EntrySubmissionInput, Language } from '../types';
 import { compressImageToDataUrl } from '../utils/storage';
-import { validateEntryInput } from '../utils/votingLogic';
+import { formatPrizeLabel, validateEntryInput } from '../utils/votingLogic';
 
 interface UploadModalProps {
   isOpen: boolean;
   targetSlot: Contestant | null;
   copy: TranslationDict;
+  lang?: Language;
+  prizeAmountUsd?: number;
   onClose: () => void;
   onSubmitEntry: (input: EntrySubmissionInput) => void;
 }
@@ -18,9 +20,12 @@ export function UploadModal({
   isOpen,
   targetSlot,
   copy,
+  lang = 'en',
+  prizeAmountUsd = 100,
   onClose,
   onSubmitEntry,
 }: UploadModalProps) {
+  const prizeLabel = formatPrizeLabel(prizeAmountUsd, lang);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
@@ -251,7 +256,7 @@ export function UploadModal({
                 <Crown className="h-4 w-4 stroke-[2.4] text-[#080502]" />
                 <Camera className="h-4 w-4 stroke-[2.4] text-[#080502]" />
               </span>
-              <span>{copy.uploadModal.submit}</span>
+              <span>{copy.uploadModal.submit} • {prizeLabel}</span>
             </button>
           </div>
         </form>

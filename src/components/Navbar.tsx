@@ -2,10 +2,12 @@ import { Camera, Crown, Globe, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import type { TranslationDict } from '../data/translations';
 import type { Language } from '../types';
+import { formatPrizeLabel } from '../utils/votingLogic';
 
 interface NavbarProps {
   copy: TranslationDict;
   lang: Language;
+  prizeAmountUsd?: number;
   onToggleLang: () => void;
   onOpenUpload: () => void;
   onOpenAdmin: () => void;
@@ -15,12 +17,14 @@ interface NavbarProps {
 export function Navbar({
   copy,
   lang,
+  prizeAmountUsd = 100,
   onToggleLang,
   onOpenUpload,
   onOpenAdmin,
   onNavigateSection,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const prizeLabel = formatPrizeLabel(prizeAmountUsd, lang);
 
   const navLinks = [
     { href: '#categories', label: copy.nav.categories },
@@ -76,7 +80,11 @@ export function Navbar({
             className="tap-spring inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-[#e8c373]/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <Globe className="h-3.5 w-3.5 text-[#e8c373]" aria-hidden="true" />
-            <span>{copy.nav.langToggle}</span>
+            <span className="inline-flex items-center gap-1">
+              <span className={lang === 'en' ? 'font-bold text-[#f7dfa3]' : 'text-slate-400'}>EN</span>
+              <span className="text-slate-500" aria-hidden="true">/</span>
+              <span className={lang === 'hi' ? 'font-bold text-[#f7dfa3]' : 'text-slate-400'}>हिंदी</span>
+            </span>
           </button>
 
           <button
@@ -88,7 +96,10 @@ export function Navbar({
               <Crown className="h-3.5 w-3.5 stroke-[2.4] text-[#080502]" />
               <Camera className="h-3.5 w-3.5 stroke-[2.4] text-[#080502]" />
             </span>
-            <span>{copy.nav.enterFree}</span>
+            <span>
+              {copy.nav.enterFree}
+              <span className="hidden lg:inline"> • {prizeLabel}</span>
+            </span>
           </button>
 
           <button
@@ -142,7 +153,7 @@ export function Navbar({
                 <Crown className="h-4 w-4 stroke-[2.4] text-[#080502]" />
                 <Camera className="h-4 w-4 stroke-[2.4] text-[#080502]" />
               </span>
-              <span>{copy.nav.enterFree}</span>
+              <span>{copy.nav.enterFree} • {prizeLabel}</span>
             </button>
           </div>
         </nav>

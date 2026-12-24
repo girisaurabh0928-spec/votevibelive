@@ -13,6 +13,7 @@ import type { TranslationDict } from '../data/translations';
 import type { Contestant, Language } from '../types';
 import { downloadContestantShareCard } from '../utils/shareCard';
 import {
+  buildFullShareText,
   buildShareUrl,
   buildSocialShareLinks,
   canCastVote,
@@ -67,12 +68,21 @@ export function VotingModal({
     return buildShareUrl(contestant.id, origin, 'share');
   }, [contestant, origin]);
 
+  const shareMessage = useMemo(() => {
+    if (!contestant) return '';
+    const catLabel = copy.categories.items[contestant.category];
+    return formatShareMessage(copy.votingModal.shareMessageTemplate, contestant, catLabel);
+  }, [contestant, copy]);
+
+  const fullShareText = useMemo(
+    () => (contestant ? buildFullShareText(shareMessage, shareUrl) : ''),
+    [contestant, shareMessage, shareUrl],
+  );
+
   const socialLinks = useMemo(() => {
     if (!contestant) return null;
-    const catLabel = copy.categories.items[contestant.category];
-    const msg = formatShareMessage(copy.votingModal.shareMessageTemplate, contestant, catLabel);
-    return buildSocialShareLinks(shareUrl, msg);
-  }, [contestant, copy, shareUrl]);
+    return buildSocialShareLinks(shareUrl, shareMessage);
+  }, [contestant, shareUrl, shareMessage]);
 
   if (!contestant || !socialLinks) return null;
 
@@ -81,18 +91,18 @@ export function VotingModal({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(fullShareText);
       setCopied(true);
       onTrackShare(contestant.id);
       onNotify(copy.toasts.linkCopied);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      onNotify(shareUrl);
+      onNotify(fullShareText);
     }
   };
 
   const handleDownload = async () => {
-    await downloadContestantShareCard(contestant, categoryLabel, rank || 1, prizeAmountUsd, shareUrl);
+    await downloadContestantShareCard(contestant, categoryLabel, rank || 1, prizeAmountUsd, shareUrl, lang);
     onTrackShare(contestant.id);
     onNotify(copy.votingModal.cardSaved);
   };

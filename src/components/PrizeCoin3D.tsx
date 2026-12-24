@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { Language } from '../types';
+import { formatPrizeLabel } from '../utils/votingLogic';
 
 function detectSoftwareGl(): boolean {
   try {
@@ -17,7 +19,11 @@ function detectSoftwareGl(): boolean {
   }
 }
 
-function createVaultCoinTexture(prizeUsd: number, maxAnisotropy: number): THREE.CanvasTexture {
+function createVaultCoinTexture(
+  prizeUsd: number,
+  lang: Language,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -42,8 +48,12 @@ function createVaultCoinTexture(prizeUsd: number, maxAnisotropy: number): THREE.
   ctx.strokeStyle = 'rgba(72, 46, 12, 0.5)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(256, 256, 188, 0, Math.PI * 2);
+  ctx.arc(256, 256, 196, 0, Math.PI * 2);
   ctx.stroke();
+
+  const prizeText = formatPrizeLabel(prizeUsd, lang);
+  const prizeFontSize = lang === 'hi' ? 96 : 72;
+  const subLabel = lang === 'hi' ? 'चैंपियन पुरस्कार' : 'CHAMPION PRIZE';
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -53,16 +63,16 @@ function createVaultCoinTexture(prizeUsd: number, maxAnisotropy: number): THREE.
   ctx.fillText('VOTEVIBELIVE', 256, 126);
 
   ctx.fillStyle = '#2d1a04';
-  ctx.font = '700 132px "Space Grotesk", system-ui, sans-serif';
-  ctx.fillText(`$${prizeUsd}`, 259, 252);
+  ctx.font = `700 ${prizeFontSize}px "Space Grotesk", "Noto Sans Devanagari", system-ui, sans-serif`;
+  ctx.fillText(prizeText, 259, 252);
 
   ctx.fillStyle = '#fff5d1';
-  ctx.font = '700 132px "Space Grotesk", system-ui, sans-serif';
-  ctx.fillText(`$${prizeUsd}`, 254, 247);
+  ctx.font = `700 ${prizeFontSize}px "Space Grotesk", "Noto Sans Devanagari", system-ui, sans-serif`;
+  ctx.fillText(prizeText, 254, 247);
 
   ctx.fillStyle = '#362207';
-  ctx.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('CHAMPION PRIZE', 256, 356);
+  ctx.font = '700 28px "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif';
+  ctx.fillText(subLabel, 256, 356);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -73,10 +83,15 @@ function createVaultCoinTexture(prizeUsd: number, maxAnisotropy: number): THREE.
 
 interface PrizeCoin3DProps {
   prizeAmountUsd: number;
+  lang?: Language;
 }
 
-export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
+export function PrizeCoin3D({ prizeAmountUsd, lang = 'en' }: PrizeCoin3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const faceMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const faceTexRef = useRef<THREE.CanvasTexture | null>(null);
+  const maxAnisoRef = useRef<number>(1);
+  const renderOnceRef = useRef<(() => void) | null>(null);
   const [fallbackMode, setFallbackMode] = useState(false);
 
   useEffect(() => {
@@ -134,7 +149,9 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
     scene.add(rim);
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
-    const faceTex = createVaultCoinTexture(prizeAmountUsd, maxAniso);
+    maxAnisoRef.current = maxAniso;
+    const faceTex = createVaultCoinTexture(prizeAmountUsd, lang, maxAniso);
+    faceTexRef.current = faceTex;
 
     const coinGroup = new THREE.Group();
     scene.add(coinGroup);
@@ -153,6 +170,7 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
       metalness: 0.85,
       roughness: 0.22,
     });
+    faceMatRef.current = faceMat;
 
     const rimTorus = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.16, 20, 64), goldMat);
     coinGroup.add(rimTorus);
@@ -324,6 +342,10 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
       setFallbackMode(true);
     });
 
+    renderOnceRef.current = () => {
+      if (!disposed) renderer.render(scene, camera);
+    };
+
     // Always draw one initial crisp frame immediately
     draw(0.016);
     if (!prefersReduced && isInView && isTabVisible) {
@@ -332,6 +354,8 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
 
     return () => {
       disposed = true;
+      renderOnceRef.current = null;
+      faceMatRef.current = null;
       stopLoop();
       if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       io?.disconnect();
@@ -347,18 +371,34 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
         }
       });
       scene.environment?.dispose();
-      faceTex.dispose();
+      faceTexRef.current?.dispose();
+      faceTexRef.current = null;
       renderer.dispose();
     };
-  }, [prizeAmountUsd]);
+  }, []);
+
+  useEffect(() => {
+    const faceMat = faceMatRef.current;
+    if (!faceMat) return;
+    const prevTex = faceTexRef.current;
+    const nextTex = createVaultCoinTexture(prizeAmountUsd, lang, maxAnisoRef.current);
+    faceTexRef.current = nextTex;
+    faceMat.map = nextTex;
+    faceMat.needsUpdate = true;
+    prevTex?.dispose();
+    renderOnceRef.current?.();
+  }, [prizeAmountUsd, lang]);
 
   if (fallbackMode) {
+    const prizeLabel = formatPrizeLabel(prizeAmountUsd, lang);
     return (
-      <div className="flex h-64 w-64 items-center justify-center rounded-full border-2 border-[#e8c373]/60 bg-[radial-gradient(circle_at_35%_30%,#f7dfa3,#b88632_65%,#4f350d)] shadow-[0_0_80px_rgba(232,195,115,0.28)]">
+      <div className="flex h-64 w-64 items-center justify-center rounded-full border-2 border-[#e8c373]/60 bg-[radial-gradient(circle_at_35%_30%,#f7dfa3,#b88632_65%,#4f350d)] shadow-[0_0_80px_rgba(232,195,115,0.28)] px-4">
         <div className="text-center text-[#241604]">
           <div className="text-xs font-bold tracking-widest">VOTEVIBELIVE</div>
-          <div className="font-display text-5xl font-bold">${prizeAmountUsd}</div>
-          <div className="text-xs font-bold tracking-wider">CHAMPION PRIZE</div>
+          <div className="font-display text-3xl sm:text-4xl font-bold">{prizeLabel}</div>
+          <div className="text-xs font-bold tracking-wider">
+            {lang === 'hi' ? 'चैंपियन पुरस्कार' : 'CHAMPION PRIZE'}
+          </div>
         </div>
       </div>
     );

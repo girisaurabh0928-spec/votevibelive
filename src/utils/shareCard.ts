@@ -1,5 +1,5 @@
-import type { Contestant } from '../types';
-import { isSafeImageUrl } from './votingLogic';
+import type { Contestant, Language } from '../types';
+import { formatPrizeLabel, isSafeImageUrl } from './votingLogic';
 
 /**
  * Renders a shareable 1080x1350 PNG contestant ballot card client-side using HTML5 Canvas.
@@ -10,6 +10,7 @@ export async function downloadContestantShareCard(
   rank: number,
   prizeAmountUsd: number,
   shareUrl: string,
+  lang: Language = 'en',
 ): Promise<void> {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -60,9 +61,14 @@ export async function downloadContestantShareCard(
   ctx.fillText('VOTEVIBELIVE', 84, 102);
 
   ctx.fillStyle = 'rgba(244,246,251,0.75)';
-  ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '600 22px "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`WIN $${prizeAmountUsd} USD · 15 DAYS`, 996, 100);
+  const prizeText = formatPrizeLabel(prizeAmountUsd, lang);
+  ctx.fillText(
+    lang === 'hi' ? `${prizeText} जीतें · 15 दिन` : `WIN ${prizeText} · 15 DAYS`,
+    996,
+    100,
+  );
   ctx.textAlign = 'left';
 
   // Portrait frame

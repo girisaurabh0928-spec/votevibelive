@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { Language } from '../types';
+import { formatPrizeLabel } from '../utils/votingLogic';
 
 function detectSoftwareGl(): boolean {
   try {
@@ -145,7 +147,11 @@ function createEarthTexture(maxAnisotropy: number): THREE.CanvasTexture {
   return tex;
 }
 
-function createMedallionFaceTexture(maxAnisotropy: number): THREE.CanvasTexture {
+function createMedallionFaceTexture(
+  prizeAmountUsd: number,
+  lang: Language,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -163,28 +169,32 @@ function createMedallionFaceTexture(maxAnisotropy: number): THREE.CanvasTexture 
   ctx.strokeStyle = 'rgba(255, 248, 220, 0.6)';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.arc(256, 256, 214, 0, Math.PI * 2);
+  ctx.arc(256, 256, 222, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.strokeStyle = 'rgba(60, 38, 10, 0.45)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(256, 256, 184, 0, Math.PI * 2);
+  ctx.arc(256, 256, 196, 0, Math.PI * 2);
   ctx.stroke();
+
+  const prizeText = formatPrizeLabel(prizeAmountUsd, lang);
+  const prizeFontSize = lang === 'hi' ? 92 : 70;
+  const subLabel = lang === 'hi' ? 'चैंपियन पुरस्कार' : 'CHAMPION PRIZE';
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#2d1c05';
-  ctx.font = '700 128px "Space Grotesk", system-ui, sans-serif';
-  ctx.fillText('$100', 258, 244);
+  ctx.font = `700 ${prizeFontSize}px "Space Grotesk", "Noto Sans Devanagari", system-ui, sans-serif`;
+  ctx.fillText(prizeText, 258, 250);
 
   ctx.fillStyle = '#fff5d1';
-  ctx.font = '700 128px "Space Grotesk", system-ui, sans-serif';
-  ctx.fillText('$100', 254, 240);
+  ctx.font = `700 ${prizeFontSize}px "Space Grotesk", "Noto Sans Devanagari", system-ui, sans-serif`;
+  ctx.fillText(prizeText, 254, 246);
 
   ctx.fillStyle = '#2c1d07';
-  ctx.font = '700 32px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('USD · CHAMPION', 256, 336);
+  ctx.font = '700 28px "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif';
+  ctx.fillText(subLabel, 256, 338);
 
   ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillStyle = '#3d280b';
@@ -260,7 +270,7 @@ function buildCrownGroup(goldMat: THREE.MeshPhysicalMaterial, darkVelvetMat: THR
 
 function buildMedallionGroup(
   goldMat: THREE.MeshPhysicalMaterial,
-  faceTexture: THREE.CanvasTexture,
+  faceMat: THREE.MeshStandardMaterial,
 ): THREE.Group {
   const medallion = new THREE.Group();
 
@@ -270,13 +280,6 @@ function buildMedallionGroup(
   const core = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.74, 0.11, 48), goldMat);
   core.rotation.x = Math.PI / 2;
   medallion.add(core);
-
-  const faceMat = new THREE.MeshStandardMaterial({
-    map: faceTexture,
-    color: 0xffffff,
-    metalness: 0.78,
-    roughness: 0.22,
-  });
 
   const frontDisc = new THREE.Mesh(new THREE.CircleGeometry(0.73, 48), faceMat);
   frontDisc.position.z = 0.058;
@@ -303,10 +306,20 @@ function buildMedallionGroup(
 
 interface HeroScene3DProps {
   className?: string;
+  lang?: Language;
+  prizeAmountUsd?: number;
 }
 
-export function HeroScene3D({ className = '' }: HeroScene3DProps) {
+export function HeroScene3D({
+  className = '',
+  lang = 'en',
+  prizeAmountUsd = 100,
+}: HeroScene3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const medallionFaceMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const medallionTexRef = useRef<THREE.CanvasTexture | null>(null);
+  const maxAnisoRef = useRef<number>(1);
+  const renderOnceRef = useRef<(() => void) | null>(null);
   const [fallbackMode, setFallbackMode] = useState(false);
 
   useEffect(() => {
@@ -374,8 +387,17 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     scene.add(blueRim);
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    maxAnisoRef.current = maxAniso;
     const earthTex = createEarthTexture(maxAniso);
-    const medallionTex = createMedallionFaceTexture(maxAniso);
+    const medallionTex = createMedallionFaceTexture(prizeAmountUsd, lang, maxAniso);
+    medallionTexRef.current = medallionTex;
+    const medallionFaceMat = new THREE.MeshStandardMaterial({
+      map: medallionTex,
+      color: 0xffffff,
+      metalness: 0.78,
+      roughness: 0.22,
+    });
+    medallionFaceMatRef.current = medallionFaceMat;
 
     const worldRoot = new THREE.Group();
     scene.add(worldRoot);
@@ -500,10 +522,10 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     crownGroup.scale.setScalar(0.8);
     worldRoot.add(crownGroup);
 
-    // 3. Holographic $100 Medallion orbiting Earth flank
+    // 3. Holographic Medallion orbiting Earth flank
     const medallionPivot = new THREE.Group();
     worldRoot.add(medallionPivot);
-    const medallionGroup = buildMedallionGroup(goldMat, medallionTex);
+    const medallionGroup = buildMedallionGroup(goldMat, medallionFaceMat);
     medallionGroup.position.set(2.02, -0.78, 1.55);
     medallionGroup.scale.setScalar(0.76);
     medallionPivot.add(medallionGroup);
@@ -693,6 +715,10 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     document.addEventListener('visibilitychange', handleVisibility);
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
 
+    renderOnceRef.current = () => {
+      if (!disposed) renderer.render(scene, camera);
+    };
+
     if (prefersReduced) {
       renderFrame(0.016);
     } else {
@@ -701,6 +727,8 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
 
     return () => {
       disposed = true;
+      renderOnceRef.current = null;
+      medallionFaceMatRef.current = null;
       stopLoop();
       if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       io?.disconnect();
@@ -722,19 +750,35 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
       });
       scene.environment?.dispose();
       earthTex.dispose();
-      medallionTex.dispose();
+      medallionTexRef.current?.dispose();
+      medallionTexRef.current = null;
       renderer.dispose();
     };
   }, []);
 
+  useEffect(() => {
+    const faceMat = medallionFaceMatRef.current;
+    if (!faceMat) return;
+    const prevTex = medallionTexRef.current;
+    const nextTex = createMedallionFaceTexture(prizeAmountUsd, lang, maxAnisoRef.current);
+    medallionTexRef.current = nextTex;
+    faceMat.map = nextTex;
+    faceMat.needsUpdate = true;
+    prevTex?.dispose();
+    renderOnceRef.current?.();
+  }, [lang, prizeAmountUsd]);
+
   if (fallbackMode) {
+    const prizeLabel = formatPrizeLabel(prizeAmountUsd, lang);
     return (
       <div
         className={`relative flex items-center justify-center rounded-full ${className}`}
         aria-hidden="true"
       >
-        <div className="relative h-72 w-72 sm:h-96 sm:w-96 rounded-full border border-[#e8c373]/35 bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.4),rgba(13,19,36,0.92)_65%,rgba(3,5,10,0.98))] shadow-[0_0_120px_rgba(139,92,246,0.3)] flex flex-col items-center justify-center">
-          <div className="text-[#f7dfa3] font-display text-5xl font-bold tracking-tight">$100</div>
+        <div className="relative h-72 w-72 sm:h-96 sm:w-96 rounded-full border border-[#e8c373]/35 bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.4),rgba(13,19,36,0.92)_65%,rgba(3,5,10,0.98))] shadow-[0_0_120px_rgba(139,92,246,0.3)] flex flex-col items-center justify-center text-center px-4">
+          <div className="text-[#f7dfa3] font-display text-4xl sm:text-5xl font-bold tracking-tight">
+            {prizeLabel}
+          </div>
           <div className="mt-1 text-xs font-medium tracking-widest text-slate-300">VOTEVIBELIVE</div>
         </div>
       </div>

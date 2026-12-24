@@ -16,6 +16,7 @@ import type { TranslationDict } from '../data/translations';
 import type { AdSlotConfig, Contestant, Language } from '../types';
 import { downloadContestantShareCard } from '../utils/shareCard';
 import {
+  buildFullShareText,
   buildShareUrl,
   buildSocialShareLinks,
   canCastVote,
@@ -109,10 +110,20 @@ export function VoteSpotlight({
 
   const categoryLabel = copy.categories.items[contestant.category];
 
-  const socialLinks = useMemo(() => {
-    const msg = formatShareMessage(copy.votingModal.shareMessageTemplate, contestant, categoryLabel);
-    return buildSocialShareLinks(shareUrl, msg);
-  }, [contestant, categoryLabel, copy.votingModal.shareMessageTemplate, shareUrl]);
+  const shareMessage = useMemo(
+    () => formatShareMessage(copy.votingModal.shareMessageTemplate, contestant, categoryLabel),
+    [contestant, categoryLabel, copy.votingModal.shareMessageTemplate],
+  );
+
+  const fullShareText = useMemo(
+    () => buildFullShareText(shareMessage, shareUrl),
+    [shareMessage, shareUrl],
+  );
+
+  const socialLinks = useMemo(
+    () => buildSocialShareLinks(shareUrl, shareMessage),
+    [shareUrl, shareMessage],
+  );
 
   const cooldown = canCastVote(contestant.id, lastVotedByContestant, cooldownHours);
   const isVotedState = voteConfirmed || isDeviceLocked || blockedByDevice || !cooldown.allowed;
@@ -168,18 +179,18 @@ export function VoteSpotlight({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(fullShareText);
       setCopied(true);
       onTrackShare(contestant.id);
       onNotify(copy.toasts.linkCopied);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      onNotify(shareUrl);
+      onNotify(fullShareText);
     }
   };
 
   const handleDownload = async () => {
-    await downloadContestantShareCard(contestant, categoryLabel, rank || 1, prizeAmountUsd, shareUrl);
+    await downloadContestantShareCard(contestant, categoryLabel, rank || 1, prizeAmountUsd, shareUrl, lang);
     onTrackShare(contestant.id);
     onNotify(copy.votingModal.cardSaved);
   };

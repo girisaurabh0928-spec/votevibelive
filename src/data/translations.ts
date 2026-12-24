@@ -330,9 +330,9 @@ export const translations: Record<Language, TranslationDict> = {
       prizeBanner: 'WIN $100 USD IN 15 DAYS',
       prizeSubBanner: 'Verified winner payout after official eligibility and vote integrity review.',
       subheading:
-        'Join the global competition. Share your profile, collect community votes, and compete for the $100 championship prize.',
+        'Join the global competition. Share your profile, collect community votes, and compete for the $100 USD championship prize.',
       exploreCta: 'Explore Voting',
-      enterCta: 'Participate',
+      enterCta: 'Participate • Win $100 USD',
       countdownTitle: 'Championship Countdown',
       days: 'Days',
       hours: 'Hours',
@@ -519,7 +519,7 @@ export const translations: Record<Language, TranslationDict> = {
       localLimitNote:
         'Votes sync live to Firebase Firestore with a browser cooldown check. Production contests require server-side vote validation.',
       shareMessageTemplate:
-        'Vote for {name} ({city}) in VoteVibeLive ({category})! Help climb the global leaderboard for the $100 USD championship:',
+        'Need a quick favor—drop a vote for me so I can maybe bag this $100 🙏 Vote here:',
     },
     spotlight: {
       kicker: 'Official Shareable Ballot',
@@ -675,7 +675,7 @@ export const translations: Record<Language, TranslationDict> = {
       voteSuccess: '+100 Vote Points Added! ({name})',
       voteCooldown: 'Cooldown active for {name}. Share their link to invite more votes.',
       referralTracked: 'Referral link verified for {name}.',
-      linkCopied: 'Shareable link copied to clipboard.',
+      linkCopied: 'Vote message & shareable link copied to clipboard.',
       entryUpdated: 'Entry updated.',
       entryDeleted: 'Entry deleted.',
       photoUpdated: 'Contestant photo replaced.',
@@ -704,12 +704,12 @@ export const translations: Record<Language, TranslationDict> = {
       kicker: 'ग्लोबल कम्युनिटी वोटिंग चैंपियनशिप',
       headlineLine1: 'दुनिया वोट करती है।',
       headlineLine2: 'एक चैंपियन जीतता है।',
-      prizeBanner: '15 दिनों में $100 USD जीतें',
+      prizeBanner: '15 दिनों में ₹9,000 जीतें',
       prizeSubBanner: 'पात्रता और वोट सुरक्षा समीक्षा के बाद सत्यापित विजेता को पुरस्कार भुगतान।',
       subheading:
-        'ग्लोबल प्रतियोगिता में शामिल हों। अपनी प्रोफ़ाइल शेयर करें, कम्युनिटी वोट इकट्ठा करें और $100 चैंपियनशिप पुरस्कार के लिए प्रतिस्पर्धा करें।',
+        'ग्लोबल प्रतियोगिता में शामिल हों। अपनी प्रोफ़ाइल शेयर करें, कम्युनिटी वोट इकट्ठा करें और ₹9,000 चैंपियनशिप पुरस्कार के लिए प्रतिस्पर्धा करें।',
       exploreCta: 'वोटिंग देखें',
-      enterCta: 'भाग लें',
+      enterCta: 'भाग लें • ₹9,000 जीतें',
       countdownTitle: 'चैंपियनशिप काउंटडाउन',
       days: 'दिन',
       hours: 'घंटे',
@@ -725,7 +725,7 @@ export const translations: Record<Language, TranslationDict> = {
     },
     vault: {
       kicker: 'चैंपियनशिप प्राइज़ वॉल्ट',
-      title: '$100 USD जीतें। दुनिया तय करती है।',
+      title: '₹9,000 जीतें। दुनिया तय करती है।',
       subtitle: 'छह रचनात्मक श्रेणियों में पारदर्शी पुरस्कार शर्तें, स्पष्ट तिथियाँ और कम्युनिटी रैंकिंग।',
       prizeLabel: 'चैंपियनशिप पुरस्कार',
       scheduleLabel: 'प्रतियोगिता अवधि',
@@ -781,7 +781,7 @@ export const translations: Record<Language, TranslationDict> = {
       subtitle: 'वोट पॉइंट्स के अनुसार लाइव क्रमबद्ध। +100 वोट पॉइंट्स देकर उन्हें शीर्ष 3 में पहुँचाएँ।',
       momentumLabel: 'वोट पॉइंट्स',
       referralsLabel: 'रेफ़रल',
-      participateCallout: 'भाग लेने के लिए यहाँ क्लिक करें • $100 USD जीतें',
+      participateCallout: 'भाग लेने के लिए यहाँ क्लिक करें • ₹9,000 जीतें',
       participateCalloutSub: 'अपना नाम और फ़ोटो अपलोड करके 100 शुरुआती वोट पॉइंट्स के साथ जुड़ें।',
     },
     leaderboard: {
@@ -817,7 +817,7 @@ export const translations: Record<Language, TranslationDict> = {
         },
         {
           number: '03',
-          title: 'आगे बढ़ें और $100 USD के लिए खेलें',
+          title: 'आगे बढ़ें और ₹9,000 के लिए खेलें',
           body: 'दर्शक बिना लॉगिन किए सीधे वोट करते हैं। 15 दिनों के बाद सत्यापित विजेता की घोषणा होती है।',
         },
       ],
@@ -833,7 +833,7 @@ export const translations: Record<Language, TranslationDict> = {
         },
         {
           title: 'पुरस्कार और भुगतान सत्यापन',
-          body: '15 दिन का चक्र समाप्त होने के बाद सत्यापित पात्र विजेता को $100 USD का पुरस्कार दिया जाता है। DEMO प्रोफ़ाइल वास्तविक पुरस्कार के योग्य नहीं हैं।',
+          body: '15 दिन का चक्र समाप्त होने के बाद सत्यापित पात्र विजेता को ₹9,000 का पुरस्कार दिया जाता है। DEMO प्रोफ़ाइल वास्तविक पुरस्कार के योग्य नहीं हैं।',
         },
         {
           title: 'निष्पक्ष वोटिंग नीति',
@@ -895,7 +895,7 @@ export const translations: Record<Language, TranslationDict> = {
       localLimitNote:
         'वोट ब्राउज़र कूलडाउन जांच के साथ Firebase Firestore में लाइव सिंक होते हैं। वास्तविक प्रतियोगिता के लिए सर्वर-साइड जांच आवश्यक है।',
       shareMessageTemplate:
-        'VoteVibeLive ({category}) में {name} ({city}) को वोट दें! $100 USD चैंपियनशिप लीडरबोर्ड में आगे बढ़ने में मदद करें:',
+        'भाई यार एक वोट दे दे, तेरे एक वोट से मैं ₹9,000 जीत सकता हूँ भाई 🙏 अभी वोट करें:',
     },
     spotlight: {
       kicker: 'आधिकारिक शेयर करने योग्य वोट पेज',
@@ -1050,7 +1050,7 @@ export const translations: Record<Language, TranslationDict> = {
       voteSuccess: '+100 वोट पॉइंट्स जोड़े गए! ({name})',
       voteCooldown: '{name} के लिए कूलडाउन सक्रिय है। अधिक वोट के लिए उनका लिंक शेयर करें।',
       referralTracked: '{name} के लिए रेफ़रल लिंक सत्यापित हुआ।',
-      linkCopied: 'शेयर करने योग्य लिंक कॉपी हो गया।',
+      linkCopied: 'वोट संदेश और शेयर लिंक कॉपी हो गया।',
       entryUpdated: 'प्रविष्टि अपडेट हो गई।',
       entryDeleted: 'प्रविष्टि हटा दी गई।',
       photoUpdated: 'प्रतिभागी फ़ोटो बदल दी गई।',

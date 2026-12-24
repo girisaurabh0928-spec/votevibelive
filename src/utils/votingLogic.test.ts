@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { INITIAL_CONTESTANTS } from '../data/seedData';
+import { translations } from '../data/translations';
 import type { VoteRecord } from '../types';
 import {
   buildVoteLockId,
@@ -13,14 +14,17 @@ import {
   serializeFingerprintSignals,
 } from './antiCheat';
 import {
+  buildFullShareText,
   buildShareUrl,
   buildSocialShareLinks,
   canCastVote,
   computeCountdown,
   computeScaledDimensions,
   countRealUserEntries,
+  detectRegionLanguage,
   evaluateVoteSuspicion,
   filterContestants,
+  formatPrizeLabel,
   formatVoteButtonLabel,
   getAdaptiveParticleCount,
   getEffectiveContestants,
@@ -287,3 +291,74 @@ test('isContestantLockedForDevice blocks vote if local storage, Firestore lock, 
     true,
   );
 });
+
+test('detectRegionLanguage auto-detects Hindi for India timezones/hi languages and respects manual overrides', () => {
+  // India visitors without manual override -> Hindi ('hi')
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: null, timeZone: 'Asia/Kolkata', navigatorLanguage: 'en-IN' }),
+    'hi',
+  );
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: null, timeZone: 'Asia/Calcutta', navigatorLanguage: 'en-US' }),
+    'hi',
+  );
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: null, timeZone: 'America/New_York', navigatorLanguage: 'hi-IN' }),
+    'hi',
+  );
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: null, timeZone: '', navigatorLanguage: 'hi' }),
+    'hi',
+  );
+
+  // Global visitors outside India without manual override -> English ('en')
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: null, timeZone: 'America/Los_Angeles', navigatorLanguage: 'en-US' }),
+    'en',
+  );
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: null, timeZone: 'Europe/London', navigatorLanguage: 'en-GB' }),
+    'en',
+  );
+
+  // Explicit manual localStorage overrides always win
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: 'en', timeZone: 'Asia/Kolkata', navigatorLanguage: 'hi-IN' }),
+    'en',
+  );
+  assert.equal(
+    detectRegionLanguage({ savedLanguage: 'hi', timeZone: 'America/Los_Angeles', navigatorLanguage: 'en-US' }),
+    'hi',
+  );
+});
+
+test('formatPrizeLabel returns ₹9,000 in Hindi and $100 USD in English', () => {
+  assert.equal(formatPrizeLabel(100, 'hi'), '₹9,000');
+  assert.equal(formatPrizeLabel(100, 'en'), '$100 USD');
+  assert.equal(formatPrizeLabel(250, 'hi'), '₹22,500');
+  assert.equal(formatPrizeLabel(250, 'en'), '$250 USD');
+});
+
+test('custom viral share messages match exact Hindi and English copy for WhatsApp, X, and Copy Link', () => {
+  const shareUrl = buildShareUrl('cooper-austin', 'https://votevibelive.com', 'share');
+
+  const hiMsg = buildFullShareText(translations.hi.votingModal.shareMessageTemplate, shareUrl);
+  assert.equal(
+    hiMsg,
+    `भाई यार एक वोट दे दे, तेरे एक वोट से मैं ₹9,000 जीत सकता हूँ भाई 🙏 अभी वोट करें: ${shareUrl}`,
+  );
+  const hiLinks = buildSocialShareLinks(shareUrl, translations.hi.votingModal.shareMessageTemplate);
+  assert.equal(hiLinks.whatsapp, `https://wa.me/?text=${encodeURIComponent(hiMsg)}`);
+  assert.equal(hiLinks.twitter, `https://twitter.com/intent/tweet?text=${encodeURIComponent(hiMsg)}`);
+
+  const enMsg = buildFullShareText(translations.en.votingModal.shareMessageTemplate, shareUrl);
+  assert.equal(
+    enMsg,
+    `Need a quick favor—drop a vote for me so I can maybe bag this $100 🙏 Vote here: ${shareUrl}`,
+  );
+  const enLinks = buildSocialShareLinks(shareUrl, translations.en.votingModal.shareMessageTemplate);
+  assert.equal(enLinks.whatsapp, `https://wa.me/?text=${encodeURIComponent(enMsg)}`);
+  assert.equal(enLinks.twitter, `https://twitter.com/intent/tweet?text=${encodeURIComponent(enMsg)}`);
+});
+
+

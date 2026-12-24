@@ -295,8 +295,16 @@ export function formatVoteButtonLabel(template: string, contestantName: string):
   return template.replace('{name}', contestantName.trim() || 'Contestant');
 }
 
+export function buildFullShareText(message: string, shareUrl: string): string {
+  const cleanMsg = message.trim();
+  if (cleanMsg.includes('{url}')) {
+    return cleanMsg.replace('{url}', shareUrl);
+  }
+  return `${cleanMsg} ${shareUrl}`;
+}
+
 export function buildSocialShareLinks(shareUrl: string, message: string) {
-  const fullText = `${message} ${shareUrl}`;
+  const fullText = buildFullShareText(message, shareUrl);
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedText = encodeURIComponent(fullText);
   return {
@@ -361,3 +369,54 @@ export async function hashPasscode(passcode: string): Promise<string> {
   }
   return `fb-${(h >>> 0).toString(16)}`;
 }
+
+export interface RegionLanguageInput {
+  savedLanguage?: string | null;
+  timeZone?: string | null;
+  navigatorLanguage?: string | null;
+}
+
+/**
+ * Resolves initial UI language without external IP APIs:
+ * 1) Honors any explicit manual override saved in localStorage ('en' | 'hi').
+ * 2) Otherwise defaults to 'hi' if timezone is Asia/Kolkata or Asia/Calcutta, or browser language starts with 'hi'.
+ * 3) Otherwise defaults to 'en'.
+ */
+export function detectRegionLanguage({
+  savedLanguage,
+  timeZone,
+  navigatorLanguage,
+}: RegionLanguageInput): Language {
+  if (savedLanguage === 'hi' || savedLanguage === 'en') {
+    return savedLanguage;
+  }
+
+  const normalizedTz = (timeZone ?? '').trim().toLowerCase();
+  if (normalizedTz === 'asia/kolkata' || normalizedTz === 'asia/calcutta') {
+    return 'hi';
+  }
+
+  const normalizedLang = (navigatorLanguage ?? '').trim().toLowerCase();
+  if (normalizedLang.startsWith('hi')) {
+    return 'hi';
+  }
+
+  return 'en';
+}
+
+export const INR_PER_USD = 90;
+
+/**
+ * Formats the championship prize amount for the active language:
+ * - Hindi ('hi'): ₹9,000 (for default $100 USD, formatted with Indian grouping)
+ * - English ('en'): $100 USD
+ */
+export function formatPrizeLabel(prizeAmountUsd: number, lang: Language): string {
+  const safeUsd = Math.max(1, Math.round(prizeAmountUsd || 100));
+  if (lang === 'hi') {
+    const inr = Math.round(safeUsd * INR_PER_USD);
+    return `₹${new Intl.NumberFormat('en-IN').format(inr)}`;
+  }
+  return `$${new Intl.NumberFormat('en-US').format(safeUsd)} USD`;
+}
+

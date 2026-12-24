@@ -67,6 +67,7 @@ import {
   evaluateVoteSuspicion,
   filterContestants,
   formatDisplayDate,
+  formatPrizeLabel,
   formatVoteCount,
   getEffectiveContestants,
   getRisingContenders,
@@ -121,11 +122,18 @@ export default function App() {
     };
   }, []);
 
-  // Persist language preference
+  // Keep document lang attribute synced without writing a false manual override on auto-detection
   useEffect(() => {
-    saveLanguage(lang);
     document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
   }, [lang]);
+
+  const handleToggleLanguage = () => {
+    setLang((prev) => {
+      const next: Language = prev === 'en' ? 'hi' : 'en';
+      saveLanguage(next);
+      return next;
+    });
+  };
 
   // Persist application state safely as fast cache & offline fallback
   useEffect(() => {
@@ -710,7 +718,8 @@ export default function App() {
       <Navbar
         copy={copy}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+        prizeAmountUsd={state.settings.prizeAmountUsd}
+        onToggleLang={handleToggleLanguage}
         onOpenUpload={() => openFreeUpload(null)}
         onOpenAdmin={() => setAdminOpen(true)}
         onNavigateSection={handleNavigateSection}
@@ -763,8 +772,8 @@ export default function App() {
                         <Trophy className="h-5 w-5 shrink-0 text-[#f7dfa3]" aria-hidden="true" />
                         <span>
                           {lang === 'en'
-                            ? `WIN $${state.settings.prizeAmountUsd} USD IN ${state.settings.durationDays} DAYS`
-                            : `${state.settings.durationDays} दिनों में $${state.settings.prizeAmountUsd} USD जीतें`}
+                            ? `WIN ${formatPrizeLabel(state.settings.prizeAmountUsd, lang)} IN ${state.settings.durationDays} DAYS`
+                            : `${state.settings.durationDays} दिनों में ${formatPrizeLabel(state.settings.prizeAmountUsd, lang)} जीतें`}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-amber-100/75">{copy.hero.prizeSubBanner}</p>
@@ -832,7 +841,7 @@ export default function App() {
                   {/* Right 3D WebGL Globe + Crown + $100 Medallion Column (idle-deferred) */}
                   <div className="relative lg:col-span-5">
                     <div className="relative mx-auto h-[380px] w-full max-w-[460px] sm:h-[460px]">
-                      <DeferredHeroGlobe />
+                      <DeferredHeroGlobe lang={lang} prizeAmountUsd={state.settings.prizeAmountUsd} />
                     </div>
                     <p className="mt-1 text-center text-xs text-slate-500">{copy.hero.sceneHint}</p>
                   </div>
@@ -858,7 +867,7 @@ export default function App() {
                   </div>
                   <div>
                     <div className="font-mono-num text-2xl font-bold text-[#f7dfa3]">
-                      ${state.settings.prizeAmountUsd}
+                      {formatPrizeLabel(state.settings.prizeAmountUsd, lang)}
                     </div>
                     <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsPrize}</div>
                   </div>
@@ -877,7 +886,7 @@ export default function App() {
                 <div className="glass-surface-gold overflow-hidden rounded-3xl p-6 sm:p-10">
                   <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
                     <div className="lg:col-span-5 flex flex-col items-center justify-center">
-                      <DeferredPrizeCoin prizeAmountUsd={state.settings.prizeAmountUsd} />
+                      <DeferredPrizeCoin prizeAmountUsd={state.settings.prizeAmountUsd} lang={lang} />
                       <p className="mt-2 text-xs text-amber-100/70">{copy.vault.coinCaption}</p>
                     </div>
 
@@ -885,8 +894,8 @@ export default function App() {
                       <p className="text-sm font-medium text-[#f7dfa3]">{copy.vault.kicker}</p>
                       <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
                         {lang === 'en'
-                          ? `WIN $${state.settings.prizeAmountUsd} USD. THE WORLD DECIDES.`
-                          : `$${state.settings.prizeAmountUsd} USD जीतें। दुनिया तय करती है।`}
+                          ? `WIN ${formatPrizeLabel(state.settings.prizeAmountUsd, lang)}. THE WORLD DECIDES.`
+                          : `${formatPrizeLabel(state.settings.prizeAmountUsd, lang)} जीतें। दुनिया तय करती है।`}
                       </h2>
                       <p className="mt-3 text-base leading-relaxed text-slate-300">
                         {copy.vault.subtitle}
@@ -896,7 +905,7 @@ export default function App() {
                         <div>
                           <div className="text-xs text-slate-400">{copy.vault.prizeLabel}</div>
                           <div className="mt-1 font-mono-num text-xl font-bold text-[#f7dfa3]">
-                            ${state.settings.prizeAmountUsd} USD
+                            {formatPrizeLabel(state.settings.prizeAmountUsd, lang)}
                           </div>
                         </div>
                         <div>
@@ -1003,6 +1012,8 @@ export default function App() {
         isOpen={uploadOpen}
         targetSlot={uploadTargetSlot}
         copy={copy}
+        lang={lang}
+        prizeAmountUsd={state.settings.prizeAmountUsd}
         onClose={() => setUploadOpen(false)}
         onSubmitEntry={handleSubmitEntry}
       />

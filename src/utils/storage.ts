@@ -1,6 +1,6 @@
 import { createInitialAppState, DEFAULT_AD_SLOTS, DEFAULT_SETTINGS } from '../data/seedData';
 import type { AppState, Language } from '../types';
-import { computeScaledDimensions } from './votingLogic';
+import { computeScaledDimensions, detectRegionLanguage } from './votingLogic';
 
 const STATE_KEY = 'votevibelive_state_v1';
 const LANG_KEY = 'votevibelive_lang_v1';
@@ -8,7 +8,14 @@ const LANG_KEY = 'votevibelive_lang_v1';
 export function loadLanguage(): Language {
   try {
     const saved = window.localStorage.getItem(LANG_KEY);
-    return saved === 'hi' ? 'hi' : 'en';
+    let timeZone = '';
+    try {
+      timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch {
+      timeZone = '';
+    }
+    const navigatorLanguage = typeof navigator !== 'undefined' ? navigator.language || '' : '';
+    return detectRegionLanguage({ savedLanguage: saved, timeZone, navigatorLanguage });
   } catch {
     return 'en';
   }
