@@ -1,5 +1,5 @@
 import { Camera, Gamepad2, Music, PawPrint, Shirt, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CategoryId } from '../types';
 import { isSafeImageUrl } from '../utils/votingLogic';
 
@@ -15,6 +15,7 @@ interface ContestantArtworkProps {
 }
 
 const CATEGORY_GRADIENTS: Record<Exclude<CategoryId, 'all'>, string> = {
+  'open-entry': 'from-[#221a0b] via-[#12112a] to-[#070912]',
   'cutest-pets': 'from-[#23190b] via-[#131120] to-[#080a14]',
   'best-creators': 'from-[#1f1035] via-[#0d1024] to-[#070912]',
   streetwear: 'from-[#0d1b38] via-[#0a0f22] to-[#060812]',
@@ -24,6 +25,7 @@ const CATEGORY_GRADIENTS: Record<Exclude<CategoryId, 'all'>, string> = {
 };
 
 const CATEGORY_ACCENT: Record<Exclude<CategoryId, 'all'>, string> = {
+  'open-entry': '#f7dfa3',
   'cutest-pets': '#e8c373',
   'best-creators': '#a78bfa',
   streetwear: '#60a5fa',
@@ -34,6 +36,8 @@ const CATEGORY_ACCENT: Record<Exclude<CategoryId, 'all'>, string> = {
 
 function CategoryIcon({ category, className = 'w-8 h-8' }: { category: Exclude<CategoryId, 'all'>; className?: string }) {
   switch (category) {
+    case 'open-entry':
+      return <Sparkles className={className} />;
     case 'cutest-pets':
       return <PawPrint className={className} />;
     case 'best-creators':
@@ -60,18 +64,33 @@ export function ContestantArtwork({
   loading = 'lazy',
 }: ContestantArtworkProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const canRenderPhoto = !isOpenSlot && photoUrl && isSafeImageUrl(photoUrl) && !imgFailed;
+
+  useEffect(() => {
+    setImgFailed(false);
+    const el = imgRef.current;
+    setImgLoaded(Boolean(el && el.complete && el.naturalWidth > 0));
+  }, [photoUrl]);
 
   if (canRenderPhoto) {
     return (
-      <img
-        src={photoUrl}
-        alt={`${name} — VoteVibeLive contestant`}
-        loading={loading}
-        referrerPolicy="no-referrer"
-        onError={() => setImgFailed(true)}
-        className={`h-full w-full object-cover object-top ${className}`}
-      />
+      <div className={`relative h-full w-full overflow-hidden ${!imgLoaded ? 'skeleton-shimmer' : 'bg-[#080c17]'}`}>
+        <img
+          ref={imgRef}
+          src={photoUrl}
+          alt={`${name} — VoteVibeLive contestant`}
+          loading={loading}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={() => setImgLoaded(true)}
+          onError={() => setImgFailed(true)}
+          className={`h-full w-full object-cover object-top transition-opacity duration-300 ${
+            imgLoaded ? 'opacity-100' : 'opacity-0'
+          } ${className}`}
+        />
+      </div>
     );
   }
 

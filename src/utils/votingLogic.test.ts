@@ -7,17 +7,33 @@ import {
   buildSocialShareLinks,
   canCastVote,
   computeCountdown,
+  computeScaledDimensions,
+  countRealUserEntries,
   evaluateVoteSuspicion,
   filterContestants,
+  getAdaptiveParticleCount,
+  getEffectiveContestants,
   getRisingContenders,
   isSafeImageUrl,
   mergeContestantsWithOpenSlots,
+  POINTS_PER_VOTE,
   rankContestants,
+  REAL_ENTRIES_HIDE_DEMO_THRESHOLD,
+  shouldHideDemoEntries,
+  STARTING_VOTE_POINTS,
   validateEntryInput,
 } from './votingLogic';
 
-test('rankContestants orders active non-open entries by votes descending', () => {
-  const ranked = rankContestants(INITIAL_CONTESTANTS);
+test('Vote Points multiplier and starting points are both 100', () => {
+  assert.equal(POINTS_PER_VOTE, 100);
+  assert.equal(STARTING_VOTE_POINTS, 100);
+  assert.equal(REAL_ENTRIES_HIDE_DEMO_THRESHOLD, 3);
+  assert.equal(INITIAL_CONTESTANTS[0].votes, 1200);
+});
+
+test('rankContestants orders active non-open entries strictly by votes descending', () => {
+  const shuffled = [...INITIAL_CONTESTANTS].reverse();
+  const ranked = rankContestants(shuffled);
   assert.equal(ranked.length, 6);
   assert.equal(ranked[0].name, 'Cooper');
   assert.equal(ranked[0].rank, 1);
@@ -28,23 +44,58 @@ test('rankContestants orders active non-open entries by votes descending', () =>
   assert.ok(ranked.every((c) => !c.isOpenSlot));
 });
 
-test('getRisingContenders ranks by recent momentum plus referrals', () => {
-  const rising = getRisingContenders(INITIAL_CONTESTANTS, 3);
+test('getRisingContenders returns Rank #4+ strictly by Vote Points descending with no podium overlap', () => {
+  const rising = getRisingContenders(INITIAL_CONTESTANTS);
   assert.equal(rising.length, 3);
-  // Chloe: 78*2 + 108 = 264, Liam: 82*2 + 95 = 259, Sienna: 69*2 + 83 = 221
-  assert.equal(rising[0].name, 'Chloe');
+  assert.equal(rising[0].name, 'Sienna');
+  assert.equal(rising[0].rank, 4);
   assert.equal(rising[1].name, 'Liam');
-  assert.equal(rising[2].name, 'Sienna');
+  assert.equal(rising[1].rank, 5);
+  assert.equal(rising[2].name, 'Ava');
+  assert.equal(rising[2].rank, 6);
 });
 
-test('filterContestants filters by category and search query', () => {
+test('filterContestants filters by category/search and always sorts by votes descending', () => {
+  const allShuffled = filterContestants([...INITIAL_CONTESTANTS].reverse(), 'all', '');
+  assert.equal(allShuffled[0].name, 'Cooper');
+  assert.equal(allShuffled[allShuffled.length - 1].name, 'Ava');
+
   const pets = filterContestants(INITIAL_CONTESTANTS, 'cutest-pets', '');
-  assert.ok(pets.length >= 2);
+  assert.equal(pets.length, 1);
   assert.ok(pets.every((c) => c.category === 'cutest-pets'));
 
   const brooklyn = filterContestants(INITIAL_CONTESTANTS, 'all', 'brooklyn');
   assert.equal(brooklyn.length, 1);
   assert.equal(brooklyn[0].name, 'Milo');
+});
+
+test('DEMO entries auto-hide only after 3+ real user photos are submitted', () => {
+  const makeReal = (n: number, votes: number) => ({
+    ...INITIAL_CONTESTANTS[0],
+    id: `real-${n}`,
+    slotNumber: 10 + n,
+    name: `Real ${n}`,
+    votes,
+    isDemo: false,
+    isOpenSlot: false,
+    status: 'approved' as const,
+    photoUrl: 'https://example.com/photo.jpg',
+  });
+
+  const withTwoReal = [...INITIAL_CONTESTANTS, makeReal(1, 100), makeReal(2, 200)];
+  assert.equal(countRealUserEntries(withTwoReal), 2);
+  assert.equal(shouldHideDemoEntries(withTwoReal), false);
+  assert.equal(getEffectiveContestants(withTwoReal).length, 8);
+
+  const withThreeReal = [...withTwoReal, makeReal(3, 300)];
+  assert.equal(countRealUserEntries(withThreeReal), 3);
+  assert.equal(shouldHideDemoEntries(withThreeReal), true);
+  const publicOnly = getEffectiveContestants(withThreeReal);
+  assert.equal(publicOnly.length, 3);
+  assert.ok(publicOnly.every((c) => !c.isDemo));
+  const rankedPublic = rankContestants(publicOnly);
+  assert.equal(rankedPublic[0].name, 'Real 3');
+  assert.equal(rankedPublic[0].rank, 1);
 });
 
 test('computeCountdown returns accurate days, hours, minutes, seconds and clamps past dates', () => {
@@ -77,21 +128,19 @@ test('canCastVote enforces cooldown window accurately', () => {
   assert.equal(allowed.remainingMinutes, 0);
 });
 
-test('validateEntryInput accepts valid submission and rejects invalid or unsafe inputs', () => {
+test('validateEntryInput accepts minimal Participate submission and rejects invalid name or unsafe photo', () => {
   const good = validateEntryInput({
     name: 'Luna',
-    city: 'Seattle, WA',
-    category: 'cutest-pets',
-    bio: 'Playful husky puppy posing under golden twilight studio lights.',
+    category: 'open-entry',
     photoDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
   });
   assert.deepEqual(good, {});
 
   const bad = validateEntryInput({
     name: 'A',
-    city: '',
-    category: 'gaming',
-    bio: 'short',
+    city: 'x'.repeat(50),
+    category: 'open-entry',
+    bio: 'y'.repeat(190),
     photoDataUrl: 'javascript:alert(1)',
   });
   assert.equal(bad.name, 'name');
@@ -156,4 +205,18 @@ test('mergeContestantsWithOpenSlots pads 6 demos to 15 slots and shrinks open sl
   assert.equal(mergedWithSeven.filter((c) => !c.isOpenSlot).length, 7);
   assert.equal(mergedWithSeven.filter((c) => c.isOpenSlot).length, 8);
   assert.equal(mergedWithSeven[6].id, 'luna-seattle');
+});
+
+test('computeScaledDimensions caps largest edge at 720px while preserving aspect ratio and avoiding upscale', () => {
+  assert.deepEqual(computeScaledDimensions(1440, 1080, 720), { width: 720, height: 540 });
+  assert.deepEqual(computeScaledDimensions(1080, 1920, 720), { width: 405, height: 720 });
+  assert.deepEqual(computeScaledDimensions(480, 360, 720), { width: 480, height: 360 });
+  assert.deepEqual(computeScaledDimensions(0, 0, 720), { width: 1, height: 1 });
+});
+
+test('getAdaptiveParticleCount lowers particles on mobile viewports (< 768px)', () => {
+  assert.equal(getAdaptiveParticleCount(390), 90);
+  assert.equal(getAdaptiveParticleCount(767), 90);
+  assert.equal(getAdaptiveParticleCount(768), 220);
+  assert.equal(getAdaptiveParticleCount(1440), 220);
 });

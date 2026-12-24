@@ -103,7 +103,7 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
 
     const w = Math.max(container.clientWidth, 240);
@@ -203,11 +203,15 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
 
     let frameId = 0;
     let disposed = false;
+    let isInView = false;
+    let isTabVisible = typeof document !== 'undefined' ? document.visibilityState !== 'hidden' : true;
+    let running = false;
     let lastTime = performance.now();
     let tiltX = 0;
     let tiltY = 0;
 
     const handleMove = (e: PointerEvent) => {
+      if (!isInView || !isTabVisible) return;
       const rect = container.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       tiltX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.7;
@@ -220,15 +224,9 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
       const nh = Math.max(mountRef.current.clientHeight, 220);
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(nw, nh);
     };
-
-    container.addEventListener('pointermove', handleMove, { passive: true });
-    window.addEventListener('resize', handleResize);
-    renderer.domElement.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      setFallbackMode(true);
-    });
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -236,7 +234,8 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
         const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
         const poll = () => {
-          if (disposed) {
+          if (disposed || !isInView || !isTabVisible) {
+            running = false;
             if (sync) gl.deleteSync(sync);
             return;
           }
@@ -264,27 +263,75 @@ export function PrizeCoin3D({ prizeAmountUsd }: PrizeCoin3DProps) {
       renderer.render(scene, camera);
     };
 
-    if (prefersReduced) {
-      draw(0.016);
-    } else {
-      const tick = () => {
-        if (disposed) return;
-        const now = performance.now();
-        const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
-        lastTime = now;
-        draw(dt);
-        if (isSoftwareGl) afterDraw(tick);
-        else frameId = window.requestAnimationFrame(tick);
-      };
+    const tick = () => {
+      if (disposed || !isInView || !isTabVisible) {
+        running = false;
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
+      lastTime = now;
+      draw(dt);
+      if (isSoftwareGl) afterDraw(tick);
+      else frameId = window.requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      running = false;
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+    };
+
+    const startLoop = () => {
+      if (disposed || prefersReduced || running || !isInView || !isTabVisible) return;
+      running = true;
+      lastTime = performance.now();
       tick();
+    };
+
+    const handleVisibility = () => {
+      isTabVisible = document.visibilityState !== 'hidden';
+      if (isTabVisible && isInView) startLoop();
+      else stopLoop();
+    };
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          isInView = Boolean(entry?.isIntersecting);
+          if (isInView && isTabVisible) startLoop();
+          else stopLoop();
+        },
+        { rootMargin: '100px 0px' },
+      );
+      io.observe(container);
+    } else {
+      isInView = true;
+    }
+
+    container.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('visibilitychange', handleVisibility);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      setFallbackMode(true);
+    });
+
+    // Always draw one initial crisp frame immediately
+    draw(0.016);
+    if (!prefersReduced && isInView && isTabVisible) {
+      startLoop();
     }
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
+      stopLoop();
+      io?.disconnect();
       container.removeEventListener('pointermove', handleMove);
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibility);
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const m = obj as THREE.Mesh;

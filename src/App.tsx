@@ -5,7 +5,7 @@
 
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, CalendarDays, ShieldCheck, Trophy } from 'lucide-react';
+import { ArrowRight, CalendarDays, Camera, Crown, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdSlot } from './components/AdSlot';
 import { AdminPanel } from './components/AdminPanel';
@@ -16,7 +16,7 @@ import { Navbar } from './components/Navbar';
 import { PodiumAndLeaderboard } from './components/PodiumAndLeaderboard';
 import { PrizeCoin3D } from './components/PrizeCoin3D';
 import { UploadModal } from './components/UploadModal';
-import { VotingModal } from './components/VotingModal';
+import { VoteSpotlight } from './components/VoteSpotlight';
 import { translations } from './data/translations';
 import { testFirestoreConnection } from './firebase';
 import type {
@@ -32,6 +32,7 @@ import type {
 } from './types';
 import {
   castLiveVote,
+  clearDemoContestantsInFirestore,
   clearVoteFlagInFirestore,
   incrementTotalVisits,
   patchContestant,
@@ -52,14 +53,18 @@ import { clearAppState, loadAppState, loadLanguage, saveAppState, saveLanguage }
 import {
   canCastVote,
   computeCountdown,
+  countRealUserEntries,
   evaluateVoteSuspicion,
   filterContestants,
   formatDisplayDate,
   formatVoteCount,
+  getEffectiveContestants,
   getRisingContenders,
-  mergeContestantsWithOpenSlots,
+  POINTS_PER_VOTE,
   rankContestants,
+  shouldHideDemoEntries,
   slugifyContestantId,
+  STARTING_VOTE_POINTS,
 } from './utils/votingLogic';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -73,7 +78,7 @@ export default function App() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadTargetSlot, setUploadTargetSlot] = useState<Contestant | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; celebrate?: boolean } | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const pointerGlowRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -84,10 +89,10 @@ export default function App() {
 
   const copy = translations[lang];
 
-  const notify = (message: string) => {
-    setToast(message);
+  const notify = (message: string, celebrate = false) => {
+    setToast({ message, celebrate });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), celebrate ? 4200 : 3400);
   };
 
   const notifySyncFallback = () => {
@@ -136,9 +141,16 @@ export default function App() {
 
     const unsubContestants = subscribeContestants((liveDocs) => {
       if (!active) return;
+      const realOnly = liveDocs
+        .filter((c) => !c.isOpenSlot)
+        .sort((a, b) => {
+          if (b.votes !== a.votes) return b.votes - a.votes;
+          if (b.referrals !== a.referrals) return b.referrals - a.referrals;
+          return a.slotNumber - b.slotNumber;
+        });
       setState((prev) => ({
         ...prev,
-        contestants: mergeContestantsWithOpenSlots(liveDocs, 15),
+        contestants: realOnly,
       }));
     }, handleSyncError);
 
@@ -230,17 +242,31 @@ export default function App() {
     void trackLiveReferral(match.id, visit);
   }, [state.contestants, lang]);
 
-  // Subtle mouse-following spatial light aura (compositor-only transform)
+  // Subtle mouse-following spatial light aura (desktop fine pointers only, rAF-throttled)
   useEffect(() => {
     const el = pointerGlowRef.current;
     if (!el) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+
+    let rafId = 0;
+    let nextX = 0;
+    let nextY = 0;
 
     const handleMove = (e: PointerEvent) => {
-      el.style.transform = `translate3d(${e.clientX - 240}px, ${e.clientY - 240}px, 0)`;
+      nextX = e.clientX - 240;
+      nextY = e.clientY - 240;
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        el.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`;
+      });
     };
     window.addEventListener('pointermove', handleMove, { passive: true });
-    return () => window.removeEventListener('pointermove', handleMove);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Subtle GSAP entrance choreography without hiding content from DOM
@@ -259,16 +285,22 @@ export default function App() {
     return () => ctx.revert();
   }, []);
 
-  const ranked = useMemo(() => rankContestants(state.contestants), [state.contestants]);
+  const realPhotoCount = useMemo(() => countRealUserEntries(state.contestants), [state.contestants]);
+  const demoAutoHidden = useMemo(() => shouldHideDemoEntries(state.contestants), [state.contestants]);
+  const publicContestants = useMemo(
+    () => getEffectiveContestants(state.contestants),
+    [state.contestants],
+  );
+  const ranked = useMemo(() => rankContestants(publicContestants), [publicContestants]);
   const rankMap = useMemo(() => {
     const m = new Map<string, number>();
     ranked.forEach((c) => m.set(c.id, c.rank));
     return m;
   }, [ranked]);
-  const rising = useMemo(() => getRisingContenders(state.contestants, 4), [state.contestants]);
+  const rising = useMemo(() => getRisingContenders(publicContestants), [publicContestants]);
   const visibleContestants = useMemo(
-    () => filterContestants(state.contestants, activeCategory, searchQuery, false),
-    [state.contestants, activeCategory, searchQuery],
+    () => filterContestants(publicContestants, activeCategory, searchQuery, false),
+    [publicContestants, activeCategory, searchQuery],
   );
   const selectedContestant = useMemo(
     () => state.contestants.find((c) => c.id === selectedContestantId) ?? null,
@@ -276,7 +308,7 @@ export default function App() {
   );
 
   const countdown = computeCountdown(state.settings.endDateIso, nowMs);
-  const totalTrackedVotes = state.contestants.reduce((sum, c) => sum + c.votes, 0);
+  const totalTrackedVotes = ranked.reduce((sum, c) => sum + c.votes, 0);
 
   const getAdSlot = (id: AdSlotConfig['id']): AdSlotConfig =>
     state.adSlots.find((s) => s.id === id) ?? {
@@ -316,8 +348,8 @@ export default function App() {
         c.id === contestant.id
           ? {
               ...c,
-              votes: c.votes + 1,
-              recentVotes: c.recentVotes + 1,
+              votes: c.votes + POINTS_PER_VOTE,
+              recentVotes: c.recentVotes + POINTS_PER_VOTE,
               suspiciousCount: suspicion.flagged ? c.suspiciousCount + 1 : c.suspiciousCount,
             }
           : c,
@@ -329,7 +361,7 @@ export default function App() {
       votes: [voteRecord, ...prev.votes.slice(0, 299)],
     }));
 
-    notify(copy.toasts.voteSuccess.replace('{name}', contestant.name));
+    notify(copy.toasts.voteSuccess.replace('{name}', contestant.name), true);
 
     if (!contestant.isOpenSlot) {
       void castLiveVote(contestant.id, voteRecord).catch(() => {
@@ -349,28 +381,23 @@ export default function App() {
   };
 
   const handleSubmitEntry = (input: EntrySubmissionInput) => {
-    const targetIndex = input.slotId
-      ? state.contestants.findIndex((c) => c.id === input.slotId && c.isOpenSlot)
-      : state.contestants.findIndex((c) => c.isOpenSlot);
-
+    const maxSlot = state.contestants.reduce((m, c) => Math.max(m, c.slotNumber), 0);
+    const slotNumber = maxSlot + 1;
     const tones: Array<'gold' | 'violet' | 'blue'> = ['gold', 'violet', 'blue'];
-    const accentTone = tones[state.contestants.length % tones.length];
+    const accentTone = tones[slotNumber % tones.length];
     const nowIso = new Date().toISOString();
-
-    const targetSlot = targetIndex >= 0 ? state.contestants[targetIndex] : null;
-    const slotNumber = targetSlot ? targetSlot.slotNumber : state.contestants.length + 1;
     const newId = slugifyContestantId(input.name, slotNumber);
 
     const newEntry: Contestant = {
       id: newId,
       slotNumber,
-      name: input.name,
-      city: input.city,
-      category: input.category,
-      bio: input.bio,
+      name: input.name.trim(),
+      city: (input.city ?? '').trim() || 'Global Entry',
+      category: input.category ?? 'open-entry',
+      bio: (input.bio ?? '').trim() || 'Open Entry community submission.',
       photoUrl: input.photoDataUrl,
-      votes: 0,
-      recentVotes: 0,
+      votes: STARTING_VOTE_POINTS,
+      recentVotes: STARTING_VOTE_POINTS,
       referrals: 0,
       shares: 0,
       status: 'approved',
@@ -378,13 +405,13 @@ export default function App() {
       isOpenSlot: false,
       createdAt: nowIso,
       suspiciousCount: 0,
-      accentTone: targetSlot?.accentTone ?? accentTone,
+      accentTone,
     };
 
-    setState((prev) => {
-      const realOnly = prev.contestants.filter((c) => !c.isOpenSlot);
-      return { ...prev, contestants: mergeContestantsWithOpenSlots([...realOnly, newEntry], 15) };
-    });
+    setState((prev) => ({
+      ...prev,
+      contestants: [...prev.contestants.filter((c) => !c.isOpenSlot), newEntry],
+    }));
 
     notify(copy.uploadModal.successToast);
 
@@ -458,15 +485,34 @@ export default function App() {
   };
 
   const handleDeleteContestant = (id: string) => {
-    setState((prev) => {
-      const remainingReal = prev.contestants.filter((c) => !c.isOpenSlot && c.id !== id);
-      return {
-        ...prev,
-        contestants: mergeContestantsWithOpenSlots(remainingReal, 15),
-      };
-    });
+    setState((prev) => ({
+      ...prev,
+      contestants: prev.contestants.filter((c) => !c.isOpenSlot && c.id !== id),
+    }));
     if (selectedContestantId === id) setSelectedContestantId(null);
     void removeContestant(id).catch(() => {
+      notifySyncFallback();
+    });
+  };
+
+  const handleClearAllDemo = () => {
+    const demoEntries = state.contestants.filter((c) => c.isDemo);
+    const demoIds = new Set(demoEntries.map((c) => c.id));
+    if (demoEntries.length === 0) {
+      notify(copy.admin.noDemoRemaining);
+      return;
+    }
+
+    setState((prev) => ({
+      ...prev,
+      contestants: prev.contestants.filter((c) => !c.isDemo && !c.isOpenSlot),
+    }));
+    if (selectedContestantId && demoIds.has(selectedContestantId)) {
+      setSelectedContestantId(null);
+    }
+    notify(copy.toasts.demoCleared.replace('{count}', String(demoEntries.length)));
+
+    void clearDemoContestantsInFirestore().catch(() => {
       notifySyncFallback();
     });
   };
@@ -522,6 +568,47 @@ export default function App() {
     setUploadOpen(true);
   };
 
+  const openContestantSpotlight = (contestant: Contestant) => {
+    setSelectedContestantId(contestant.id);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', contestant.id);
+      window.history.replaceState(null, '', url.pathname + url.search);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleBackToAllContestants = () => {
+    setSelectedContestantId(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('id');
+      url.searchParams.delete('ref');
+      window.history.replaceState(null, '', url.pathname + url.search);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleNavigateSection = (hash: string) => {
+    if (!selectedContestantId) return;
+    if (hash === '#top' || hash === '#categories') {
+      setSelectedContestantId(null);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('id');
+        url.searchParams.delete('ref');
+        window.history.replaceState(null, '', url.pathname + url.search);
+        window.setTimeout(() => {
+          if (hash === '#top') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 60);
+      }
+    }
+  };
+
   return (
     <div id="top" ref={pageRef} className="relative min-h-screen bg-[#03050a] text-[#f4f6fb]">
       {/* Fixed volumetric aurora & spatial 64px grid background */}
@@ -542,234 +629,262 @@ export default function App() {
         onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
         onOpenUpload={() => openFreeUpload(null)}
         onOpenAdmin={() => setAdminOpen(true)}
+        onNavigateSection={handleNavigateSection}
       />
 
       <main className="relative z-10">
-        {/* 2. HERO SECTION */}
-        <section className="relative px-4 pt-28 pb-12 sm:px-6 lg:pt-32 lg:pb-16">
-          <div className="mx-auto max-w-6xl">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-              {/* Left Copy Column */}
-              <div className="lg:col-span-7">
-                <p className="hero-stagger text-sm font-medium text-[#a78bfa]">
-                  {copy.hero.kicker}
-                </p>
+        {selectedContestant ? (
+          <VoteSpotlight
+            contestant={selectedContestant}
+            rank={rankMap.get(selectedContestant.id) ?? 0}
+            copy={copy}
+            lang={lang}
+            prizeAmountUsd={state.settings.prizeAmountUsd}
+            cooldownHours={state.settings.voteCooldownHours}
+            lastVotedByContestant={state.lastVotedByContestant}
+            adVoteTopConfig={getAdSlot('ad-vote-top')}
+            adVoteMiddleConfig={getAdSlot('ad-vote-middle')}
+            onVote={handleVote}
+            onTrackShare={handleTrackShare}
+            onBackToAll={handleBackToAllContestants}
+            onNotify={notify}
+          />
+        ) : (
+          <>
+            {/* 2. HERO SECTION */}
+            <section className="relative px-4 pt-28 pb-12 sm:px-6 lg:pt-32 lg:pb-16">
+              <div className="mx-auto max-w-6xl">
+                <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+                  {/* Left Copy Column */}
+                  <div className="lg:col-span-7">
+                    <p className="hero-stagger text-sm font-medium text-[#a78bfa]">
+                      {copy.hero.kicker}
+                    </p>
 
-                <h1 className="hero-stagger mt-3 font-display text-4xl font-bold leading-[1.04] tracking-tight text-white sm:text-5xl lg:text-6xl">
-                  <span className="block">{copy.hero.headlineLine1}</span>
-                  <span className="block gold-text-foil">{copy.hero.headlineLine2}</span>
-                </h1>
+                    <h1 className="hero-stagger mt-3 font-display text-4xl font-bold leading-[1.04] tracking-tight text-white sm:text-5xl lg:text-6xl">
+                      <span className="block">{copy.hero.headlineLine1}</span>
+                      <span className="block gold-text-foil">{copy.hero.headlineLine2}</span>
+                    </h1>
 
-                {/* Prominent Prize Callout */}
-                <div className="hero-stagger mt-6 inline-flex flex-col rounded-2xl border border-[#e8c373]/40 bg-[#1a140a]/80 px-5 py-3.5 shadow-[0_18px_48px_-16px_rgba(232,195,115,0.3)]">
-                  <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#f7dfa3] sm:text-2xl">
-                    <Trophy className="h-5 w-5 shrink-0 text-[#f7dfa3]" aria-hidden="true" />
-                    <span>
-                      {lang === 'en'
-                        ? `WIN $${state.settings.prizeAmountUsd} USD IN ${state.settings.durationDays} DAYS`
-                        : `${state.settings.durationDays} दिनों में $${state.settings.prizeAmountUsd} USD जीतें`}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-amber-100/75">{copy.hero.prizeSubBanner}</p>
-                </div>
+                    {/* Prominent Prize Callout */}
+                    <div className="hero-stagger mt-6 inline-flex flex-col rounded-2xl border border-[#e8c373]/40 bg-[#1a140a]/80 px-5 py-3.5 shadow-[0_18px_48px_-16px_rgba(232,195,115,0.3)]">
+                      <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#f7dfa3] sm:text-2xl">
+                        <Trophy className="h-5 w-5 shrink-0 text-[#f7dfa3]" aria-hidden="true" />
+                        <span>
+                          {lang === 'en'
+                            ? `WIN $${state.settings.prizeAmountUsd} USD IN ${state.settings.durationDays} DAYS`
+                            : `${state.settings.durationDays} दिनों में $${state.settings.prizeAmountUsd} USD जीतें`}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-amber-100/75">{copy.hero.prizeSubBanner}</p>
+                    </div>
 
-                <p className="hero-stagger mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                  {copy.hero.subheading}
-                </p>
+                    <p className="hero-stagger mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                      {copy.hero.subheading}
+                    </p>
 
-                {/* Live 15-Day Countdown */}
-                <div className="hero-stagger mt-7">
-                  <div className="text-xs font-medium text-slate-400">
-                    {copy.hero.countdownTitle}
-                  </div>
-                  <div
-                    aria-live="off"
-                    className="mt-2 grid max-w-md grid-cols-4 gap-2.5"
-                  >
-                    {[
-                      { val: countdown.days, label: copy.hero.days },
-                      { val: countdown.hours, label: copy.hero.hours },
-                      { val: countdown.minutes, label: copy.hero.minutes },
-                      { val: countdown.seconds, label: copy.hero.seconds },
-                    ].map((unit) => (
+                    {/* Live 15-Day Countdown */}
+                    <div className="hero-stagger mt-7">
+                      <div className="text-xs font-medium text-slate-400">
+                        {copy.hero.countdownTitle}
+                      </div>
                       <div
-                        key={unit.label}
-                        className="glass-surface-webgl rounded-xl px-3 py-3 text-center"
+                        aria-live="off"
+                        className="mt-2 grid max-w-md grid-cols-4 gap-2.5"
                       >
-                        <div className="font-mono-num text-2xl font-bold text-white sm:text-3xl">
-                          {String(unit.val).padStart(2, '0')}
+                        {[
+                          { val: countdown.days, label: copy.hero.days },
+                          { val: countdown.hours, label: copy.hero.hours },
+                          { val: countdown.minutes, label: copy.hero.minutes },
+                          { val: countdown.seconds, label: copy.hero.seconds },
+                        ].map((unit) => (
+                          <div
+                            key={unit.label}
+                            className="glass-surface-webgl rounded-xl px-3 py-3 text-center"
+                          >
+                            <div className="font-mono-num text-2xl font-bold text-white sm:text-3xl">
+                              {String(unit.val).padStart(2, '0')}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-slate-400">{unit.label}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* CTAs */}
+                    <div className="hero-stagger mt-7 flex flex-wrap items-center gap-3.5">
+                      <a
+                        href="#categories"
+                        className="tap-spring inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/18 bg-white/[0.06] px-6 py-3 text-sm font-semibold text-white hover:border-[#fbbf24]/55 hover:bg-white/[0.11] whitespace-nowrap"
+                      >
+                        <span>{copy.hero.exploreCta}</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => openFreeUpload(null)}
+                        className="btn-participate tap-spring inline-flex min-h-[48px] items-center gap-2 rounded-xl px-6 py-3 text-sm sm:text-[15px] font-extrabold whitespace-nowrap"
+                      >
+                        <span className="inline-flex items-center gap-1" aria-hidden="true">
+                          <Crown className="h-4 w-4 stroke-[2.4] text-[#080502]" />
+                          <Camera className="h-4 w-4 stroke-[2.4] text-[#080502]" />
+                        </span>
+                        <span>{copy.hero.enterCta}</span>
+                      </button>
+                    </div>
+
+                    <p className="hero-stagger mt-4 max-w-lg text-xs leading-relaxed text-slate-400">
+                      {copy.hero.eligibilityNote}
+                    </p>
+                  </div>
+
+                  {/* Right 3D WebGL Globe + Crown + $100 Medallion Column */}
+                  <div className="relative lg:col-span-5">
+                    <div className="relative mx-auto h-[380px] w-full max-w-[460px] sm:h-[460px]">
+                      <HeroScene3D />
+                    </div>
+                    <p className="mt-1 text-center text-xs text-slate-500">{copy.hero.sceneHint}</p>
+                  </div>
+                </div>
+
+                {/* Full-width KPI Strip below hero split */}
+                <div className="mt-10 grid grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-[#070b18]/80 p-5 sm:grid-cols-4">
+                  <div>
+                    <div className="font-mono-num text-2xl font-bold text-white">
+                      {ranked.length}
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsEntries}</div>
+                  </div>
+                  <div>
+                    <div className="font-mono-num text-2xl font-bold text-[#f7dfa3]">
+                      {formatVoteCount(totalTrackedVotes, lang)}
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsVotes}</div>
+                  </div>
+                  <div>
+                    <div className="font-mono-num text-2xl font-bold text-white">6</div>
+                    <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsCategories}</div>
+                  </div>
+                  <div>
+                    <div className="font-mono-num text-2xl font-bold text-[#f7dfa3]">
+                      ${state.settings.prizeAmountUsd}
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsPrize}</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Ad slot #1: Below Hero */}
+            <div className="px-4 sm:px-6">
+              <AdSlot config={getAdSlot('ad-top')} copy={copy.ads} />
+            </div>
+
+            {/* 3. $100 PRIZE VAULT */}
+            <section id="vault" className="relative px-4 py-16 sm:px-6">
+              <div className="mx-auto max-w-6xl">
+                <div className="glass-surface-gold overflow-hidden rounded-3xl p-6 sm:p-10">
+                  <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+                    <div className="lg:col-span-5 flex flex-col items-center justify-center">
+                      <PrizeCoin3D prizeAmountUsd={state.settings.prizeAmountUsd} />
+                      <p className="mt-2 text-xs text-amber-100/70">{copy.vault.coinCaption}</p>
+                    </div>
+
+                    <div className="lg:col-span-7">
+                      <p className="text-sm font-medium text-[#f7dfa3]">{copy.vault.kicker}</p>
+                      <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                        {lang === 'en'
+                          ? `WIN $${state.settings.prizeAmountUsd} USD. THE WORLD DECIDES.`
+                          : `$${state.settings.prizeAmountUsd} USD जीतें। दुनिया तय करती है।`}
+                      </h2>
+                      <p className="mt-3 text-base leading-relaxed text-slate-300">
+                        {copy.vault.subtitle}
+                      </p>
+
+                      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3 border-y border-white/10 py-5">
+                        <div>
+                          <div className="text-xs text-slate-400">{copy.vault.prizeLabel}</div>
+                          <div className="mt-1 font-mono-num text-xl font-bold text-[#f7dfa3]">
+                            ${state.settings.prizeAmountUsd} USD
+                          </div>
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-400">{unit.label}</div>
+                        <div>
+                          <div className="flex items-center gap-1 text-xs text-slate-400">
+                            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.vault.scheduleLabel}</span>
+                          </div>
+                          <div className="mt-1 text-sm font-semibold text-white">
+                            {formatDisplayDate(state.settings.endDateIso, lang)}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-1 text-xs text-slate-400">
+                            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.vault.eligibilityLabel}</span>
+                          </div>
+                          <div className="mt-1 text-sm font-semibold text-white">
+                            {lang === 'en' ? 'Free Entry' : 'निःशुल्क प्रवेश'}
+                          </div>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
 
-                {/* CTAs */}
-                <div className="hero-stagger mt-7 flex flex-wrap items-center gap-3.5">
-                  <a
-                    href="#categories"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#e8c373] to-[#f4dfa8] px-6 py-3 text-sm font-bold text-[#140e04] shadow-[0_14px_34px_-10px_rgba(232,195,115,0.55)] hover:brightness-105 transition whitespace-nowrap"
-                  >
-                    <span>{copy.hero.exploreCta}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => openFreeUpload(null)}
-                    className="inline-flex items-center rounded-xl border border-white/16 bg-white/[0.05] px-6 py-3 text-sm font-semibold text-white hover:border-[#e8c373]/50 hover:bg-white/[0.1] transition whitespace-nowrap"
-                  >
-                    {copy.hero.enterCta}
-                  </button>
-                </div>
+                      <p className="mt-5 text-sm leading-relaxed text-slate-300">
+                        <span className="font-semibold text-white">{copy.vault.verificationLabel}: </span>
+                        {copy.vault.verificationBody}
+                      </p>
 
-                <p className="hero-stagger mt-4 max-w-lg text-xs leading-relaxed text-slate-400">
-                  {copy.hero.eligibilityNote}
-                </p>
-              </div>
-
-              {/* Right 3D WebGL Globe + Crown + $100 Medallion Column */}
-              <div className="relative lg:col-span-5">
-                <div className="relative mx-auto h-[380px] w-full max-w-[460px] sm:h-[460px]">
-                  <HeroScene3D />
-                </div>
-                <p className="mt-1 text-center text-xs text-slate-500">{copy.hero.sceneHint}</p>
-              </div>
-            </div>
-
-            {/* Full-width KPI Strip below hero split */}
-            <div className="mt-10 grid grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-[#070b18]/80 p-5 sm:grid-cols-4">
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-white">
-                  {state.contestants.length}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsEntries}</div>
-              </div>
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-[#f7dfa3]">
-                  {formatVoteCount(totalTrackedVotes, lang)}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsVotes}</div>
-              </div>
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-white">6</div>
-                <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsCategories}</div>
-              </div>
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-[#f7dfa3]">
-                  ${state.settings.prizeAmountUsd}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-400">{copy.hero.liveStatsPrize}</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Ad slot #1: Below Hero */}
-        <div className="px-4 sm:px-6">
-          <AdSlot config={getAdSlot('ad-top')} copy={copy.ads} />
-        </div>
-
-        {/* 3. $100 PRIZE VAULT */}
-        <section id="vault" className="relative px-4 py-16 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <div className="glass-surface-gold overflow-hidden rounded-3xl p-6 sm:p-10">
-              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-                <div className="lg:col-span-5 flex flex-col items-center justify-center">
-                  <PrizeCoin3D prizeAmountUsd={state.settings.prizeAmountUsd} />
-                  <p className="mt-2 text-xs text-amber-100/70">{copy.vault.coinCaption}</p>
-                </div>
-
-                <div className="lg:col-span-7">
-                  <p className="text-sm font-medium text-[#f7dfa3]">{copy.vault.kicker}</p>
-                  <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                    {lang === 'en'
-                      ? `WIN $${state.settings.prizeAmountUsd} USD. THE WORLD DECIDES.`
-                      : `$${state.settings.prizeAmountUsd} USD जीतें। दुनिया तय करती है।`}
-                  </h2>
-                  <p className="mt-3 text-base leading-relaxed text-slate-300">
-                    {copy.vault.subtitle}
-                  </p>
-
-                  <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3 border-y border-white/10 py-5">
-                    <div>
-                      <div className="text-xs text-slate-400">{copy.vault.prizeLabel}</div>
-                      <div className="mt-1 font-mono-num text-xl font-bold text-[#f7dfa3]">
-                        ${state.settings.prizeAmountUsd} USD
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1 text-xs text-slate-400">
-                        <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{copy.vault.scheduleLabel}</span>
-                      </div>
-                      <div className="mt-1 text-sm font-semibold text-white">
-                        {formatDisplayDate(state.settings.endDateIso, lang)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1 text-xs text-slate-400">
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{copy.vault.eligibilityLabel}</span>
-                      </div>
-                      <div className="mt-1 text-sm font-semibold text-white">
-                        {lang === 'en' ? 'Free Entry' : 'निःशुल्क प्रवेश'}
+                      <div className="mt-6 flex flex-wrap gap-3">
+                        <a
+                          href="#rules"
+                          className="tap-spring inline-flex min-h-[48px] items-center rounded-xl border border-[#e8c373]/40 bg-[#e8c373]/10 px-5 py-2.5 text-sm font-semibold text-[#f7dfa3] hover:bg-[#e8c373]/20"
+                        >
+                          {copy.vault.termsAction}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => openFreeUpload(null)}
+                          className="btn-participate tap-spring inline-flex min-h-[48px] items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-extrabold whitespace-nowrap"
+                        >
+                          <span className="inline-flex items-center gap-1" aria-hidden="true">
+                            <Crown className="h-4 w-4 stroke-[2.4] text-[#080502]" />
+                            <Camera className="h-4 w-4 stroke-[2.4] text-[#080502]" />
+                          </span>
+                          <span>{copy.hero.enterCta}</span>
+                        </button>
                       </div>
                     </div>
                   </div>
-
-                  <p className="mt-5 text-sm leading-relaxed text-slate-300">
-                    <span className="font-semibold text-white">{copy.vault.verificationLabel}: </span>
-                    {copy.vault.verificationBody}
-                  </p>
-
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <a
-                      href="#rules"
-                      className="rounded-xl border border-[#e8c373]/40 bg-[#e8c373]/10 px-5 py-2.5 text-sm font-semibold text-[#f7dfa3] hover:bg-[#e8c373]/20 transition-colors"
-                    >
-                      {copy.vault.termsAction}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => openFreeUpload(null)}
-                      className="rounded-xl bg-gradient-to-r from-[#e8c373] to-[#f4dfa8] px-5 py-2.5 text-sm font-bold text-[#140e04] hover:brightness-105 transition"
-                    >
-                      {copy.hero.enterCta}
-                    </button>
-                  </div>
                 </div>
               </div>
+            </section>
+
+            {/* Ad slot #2: Below Prize Vault */}
+            <div className="px-4 sm:px-6">
+              <AdSlot config={getAdSlot('ad-prize')} copy={copy.ads} />
             </div>
-          </div>
-        </section>
 
-        {/* Ad slot #2: Below Prize Vault */}
-        <div className="px-4 sm:px-6">
-          <AdSlot config={getAdSlot('ad-prize')} copy={copy.ads} />
-        </div>
+            {/* 4. LIVE COMPETITION CATEGORIES (Only real/demo contestants with photos) */}
+            <ContestantGrid
+              copy={copy}
+              lang={lang}
+              contestants={visibleContestants}
+              rankMap={rankMap}
+              activeCategory={activeCategory}
+              searchQuery={searchQuery}
+              onSelectCategory={setActiveCategory}
+              onSearchChange={setSearchQuery}
+              onOpenVoteModal={openContestantSpotlight}
+              adMiddleConfig={getAdSlot('ad-middle')}
+            />
 
-        {/* 4. LIVE COMPETITION CATEGORIES & 15 CONTESTANT SLOTS */}
-        <ContestantGrid
-          copy={copy}
-          lang={lang}
-          contestants={visibleContestants}
-          rankMap={rankMap}
-          activeCategory={activeCategory}
-          searchQuery={searchQuery}
-          onSelectCategory={setActiveCategory}
-          onSearchChange={setSearchQuery}
-          onOpenVoteModal={(c) => setSelectedContestantId(c.id)}
-          onOpenUploadForSlot={(slot) => openFreeUpload(slot)}
-          adMiddleConfig={getAdSlot('ad-middle')}
-        />
+            {/* Ad slot #3: Below Categories */}
+            <div className="px-4 sm:px-6">
+              <AdSlot config={getAdSlot('ad-category')} copy={copy.ads} />
+            </div>
+          </>
+        )}
 
-        {/* Ad slot #3: Below Categories */}
-        <div className="px-4 sm:px-6">
-          <AdSlot config={getAdSlot('ad-category')} copy={copy.ads} />
-        </div>
-
-        {/* 5. PODIUM, 6. RISING CONTENDERS, 7. GLOBAL LEADERBOARD */}
+        {/* 5. PODIUM, 6. RISING CONTENDERS (+ Glowing Participate Callout), 7. GLOBAL LEADERBOARD */}
         <PodiumAndLeaderboard
           copy={copy}
           lang={lang}
@@ -777,7 +892,8 @@ export default function App() {
           rising={rising}
           adRisingConfig={getAdSlot('ad-rising')}
           adLeaderboardConfig={getAdSlot('ad-leaderboard')}
-          onOpenVoteModal={(c) => setSelectedContestantId(c.id)}
+          onOpenVoteModal={openContestantSpotlight}
+          onOpenParticipate={() => openFreeUpload(null)}
         />
 
         {/* 8. HOW IT WORKS, 9. RULES, 10. FAQ, 11. FOOTER */}
@@ -787,24 +903,11 @@ export default function App() {
           adBottomConfig={getAdSlot('ad-bottom')}
           adFooterConfig={getAdSlot('ad-footer')}
           onOpenAdmin={() => setAdminOpen(true)}
+          onNavigateSection={handleNavigateSection}
         />
       </main>
 
       {/* Modals */}
-      <VotingModal
-        contestant={selectedContestant}
-        rank={selectedContestant ? (rankMap.get(selectedContestant.id) ?? 0) : 0}
-        copy={copy}
-        lang={lang}
-        prizeAmountUsd={state.settings.prizeAmountUsd}
-        cooldownHours={state.settings.voteCooldownHours}
-        lastVotedByContestant={state.lastVotedByContestant}
-        onClose={() => setSelectedContestantId(null)}
-        onVote={handleVote}
-        onTrackShare={handleTrackShare}
-        onNotify={notify}
-      />
-
       <UploadModal
         isOpen={uploadOpen}
         targetSlot={uploadTargetSlot}
@@ -818,10 +921,13 @@ export default function App() {
         state={state}
         copy={copy}
         lang={lang}
+        demoAutoHidden={demoAutoHidden}
+        realPhotoCount={realPhotoCount}
         onClose={() => setAdminOpen(false)}
         onSetPasscodeHash={handleSetPasscodeHash}
         onUpdateContestant={handleUpdateContestant}
         onDeleteContestant={handleDeleteContestant}
+        onClearAllDemo={handleClearAllDemo}
         onOpenUploadNew={() => openFreeUpload(null)}
         onUpdateSettings={handleUpdateSettings}
         onUpdateAdSlot={handleUpdateAdSlot}
@@ -835,9 +941,16 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-[#e8c373]/40 bg-[#0b1020]/95 px-4 py-3 text-sm font-medium text-white shadow-2xl"
+          className={`fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2.5 rounded-xl px-4 py-3 text-sm shadow-2xl ${
+            toast.celebrate
+              ? 'toast-celebrate border-2 border-[#fbbf24] bg-gradient-to-r from-[#231906]/98 via-[#120f24]/98 to-[#231906]/98 font-bold text-[#fde68a]'
+              : 'border border-[#e8c373]/40 bg-[#0b1020]/95 font-medium text-white'
+          }`}
         >
-          {toast}
+          {toast.celebrate && (
+            <Sparkles className="h-4 w-4 shrink-0 text-[#fbbf24]" aria-hidden="true" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
     </div>

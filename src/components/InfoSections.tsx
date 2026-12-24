@@ -11,6 +11,7 @@ interface InfoSectionsProps {
   adBottomConfig: AdSlotConfig;
   adFooterConfig: AdSlotConfig;
   onOpenAdmin: () => void;
+  onNavigateSection?: (hash: string) => void;
 }
 
 export function InfoSections({
@@ -19,6 +20,7 @@ export function InfoSections({
   adBottomConfig,
   adFooterConfig,
   onOpenAdmin,
+  onNavigateSection,
 }: InfoSectionsProps) {
   const [openFaq, setOpenFaq] = useState<number>(0);
 
@@ -172,7 +174,11 @@ export function InfoSections({
               <h3 className="text-sm font-semibold text-white">{copy.footer.navTitle}</h3>
               <ul className="mt-3 space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#categories" className="hover:text-white transition-colors">
+                  <a
+                    href="#categories"
+                    onClick={() => onNavigateSection?.('#categories')}
+                    className="hover:text-white transition-colors"
+                  >
                     {copy.nav.categories}
                   </a>
                 </li>
@@ -224,6 +230,7 @@ export function InfoSections({
             <div>© {new Date().getFullYear()} {copy.footer.rights}</div>
             <a
               href="#top"
+              onClick={() => onNavigateSection?.('#top')}
               className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors"
             >
               <span>{copy.footer.backToTop}</span>

@@ -2,6 +2,7 @@ export type Language = 'en' | 'hi';
 
 export type CategoryId =
   | 'all'
+  | 'open-entry'
   | 'cutest-pets'
   | 'best-creators'
   | 'streetwear'
@@ -51,6 +52,8 @@ export interface ReferralVisit {
 
 export type AdSlotId =
   | 'ad-top'
+  | 'ad-vote-top'
+  | 'ad-vote-middle'
   | 'ad-prize'
   | 'ad-category'
   | 'ad-middle'
@@ -101,9 +104,9 @@ export interface AppState {
 
 export interface EntrySubmissionInput {
   name: string;
-  city: string;
-  category: Exclude<CategoryId, 'all'>;
-  bio: string;
+  city?: string;
+  category?: Exclude<CategoryId, 'all'>;
+  bio?: string;
   photoDataUrl: string | null;
   slotId?: string;
 }

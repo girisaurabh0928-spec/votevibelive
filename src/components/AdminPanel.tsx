@@ -37,10 +37,13 @@ interface AdminPanelProps {
   state: AppState;
   copy: TranslationDict;
   lang: Language;
+  demoAutoHidden: boolean;
+  realPhotoCount: number;
   onClose: () => void;
   onSetPasscodeHash: (hash: string) => void;
   onUpdateContestant: (id: string, patch: Partial<Contestant>) => void;
   onDeleteContestant: (id: string) => void;
+  onClearAllDemo: () => void;
   onOpenUploadNew: () => void;
   onUpdateSettings: (patch: Partial<CompetitionSettings>) => void;
   onUpdateAdSlot: (id: AdSlotConfig['id'], patch: Partial<AdSlotConfig>) => void;
@@ -60,10 +63,13 @@ export function AdminPanel({
   state,
   copy,
   lang,
+  demoAutoHidden,
+  realPhotoCount,
   onClose,
   onSetPasscodeHash,
   onUpdateContestant,
   onDeleteContestant,
+  onClearAllDemo,
   onOpenUploadNew,
   onUpdateSettings,
   onUpdateAdSlot,
@@ -175,6 +181,7 @@ export function AdminPanel({
   const totalReferrals = state.contestants.reduce((acc, c) => acc + c.referrals, 0);
   const totalShares = state.contestants.reduce((acc, c) => acc + c.shares, 0);
   const flaggedVotes = state.votes.filter((v) => v.flagged);
+  const demoCount = state.contestants.filter((c) => c.isDemo).length;
 
   const votesByCategory = SELECTABLE_CATEGORIES.map((cat) => ({
     cat,
@@ -344,22 +351,43 @@ export function AdminPanel({
             <div className="flex-1 overflow-y-auto p-6">
               {tab === 'entries' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="text-sm text-slate-300">
-                      {state.contestants.length} slots
+                      {state.contestants.length} entries ·{' '}
+                      <span className="text-emerald-300 font-medium">{realPhotoCount} real</span> ·{' '}
+                      <span className="text-amber-200/90 font-medium">{demoCount} DEMO</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenUploadNew();
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#e8c373] px-3.5 py-2 text-xs font-bold text-[#140e04]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>{copy.admin.actions.addContestant}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={demoCount === 0}
+                        onClick={onClearAllDemo}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {copy.admin.actions.clearAllDemo} ({demoCount})
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenUploadNew();
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#e8c373] px-3.5 py-2 text-xs font-bold text-[#140e04]"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>{copy.admin.actions.addContestant}</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {demoAutoHidden && demoCount > 0 && (
+                    <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-4 py-2.5 text-xs font-medium text-amber-100">
+                      {copy.admin.demoAutoHiddenNote}
+                    </div>
+                  )}
 
                   <div className="space-y-3">
                     {state.contestants.map((c) => {
@@ -742,7 +770,9 @@ export function AdminPanel({
                           <div key={cat}>
                             <div className="flex justify-between text-xs">
                               <span className="text-slate-300">{copy.categories.items[cat]}</span>
-                              <span className="font-mono-num text-white">{votes}</span>
+                              <span className="font-mono-num text-white">
+                                {formatVoteCount(votes, lang)} {copy.categories.votesUnit}
+                              </span>
                             </div>
                             <div className="mt-1.5 h-2 rounded-full bg-white/10 overflow-hidden">
                               <div

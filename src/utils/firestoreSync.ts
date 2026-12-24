@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   increment,
   limit,
   onSnapshot,
@@ -9,6 +10,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadString } from 'firebase/storage';
@@ -21,6 +23,7 @@ import type {
   ReferralVisit,
   VoteRecord,
 } from '../types';
+import { POINTS_PER_VOTE } from './votingLogic';
 
 export const COLLECTIONS = {
   contestants: 'contestants',
@@ -57,7 +60,11 @@ export function subscribeContestants(
   onData: (contestants: Contestant[]) => void,
   onError: (message: string) => void,
 ): () => void {
-  const q = query(collection(db, COLLECTIONS.contestants), limit(60));
+  const q = query(
+    collection(db, COLLECTIONS.contestants),
+    orderBy('votes', 'desc'),
+    limit(60),
+  );
   return onSnapshot(
     q,
     async (snapshot) => {
@@ -178,11 +185,21 @@ export function subscribeAdSlots(
     doc(db, COLLECTIONS.config, 'adSlots'),
     (snap) => {
       const raw = snap.exists() ? (snap.data() as { items?: AdSlotConfig[] }).items : null;
-      if (!Array.isArray(raw) || raw.length !== DEFAULT_AD_SLOTS.length) {
+      if (!Array.isArray(raw) || raw.length === 0) {
         onData(DEFAULT_AD_SLOTS);
         return;
       }
-      onData(raw);
+      const savedById = new Map<string, AdSlotConfig>();
+      for (const item of raw) {
+        if (item && typeof item.id === 'string') {
+          savedById.set(item.id, item);
+        }
+      }
+      const merged = DEFAULT_AD_SLOTS.map((def) => {
+        const saved = savedById.get(def.id);
+        return saved ? { ...def, ...saved } : def;
+      });
+      onData(merged);
     },
     (error) => {
       const info = handleFirestoreError(error, OperationType.GET, `${COLLECTIONS.config}/adSlots`);
@@ -192,20 +209,23 @@ export function subscribeAdSlots(
 }
 
 /**
- * Uploads a compressed image data URL to Firebase Storage (`contestants/{id}.jpg`).
+ * Uploads a compressed image data URL (WebP or JPEG) to Firebase Storage.
  * Falls back cleanly to the compact data URL (< 700 KB) if Storage rules aren't configured yet.
  */
 export async function uploadContestantPhoto(
   contestantId: string,
   dataUrl: string,
 ): Promise<{ url: string; usedStorage: boolean }> {
+  const isWebp = dataUrl.startsWith('data:image/webp');
+  const ext = isWebp ? 'webp' : 'jpg';
+  const contentType = isWebp ? 'image/webp' : 'image/jpeg';
   try {
-    const storageRef = ref(storage, `contestants/${contestantId}-${Date.now()}.jpg`);
-    await uploadString(storageRef, dataUrl, 'data_url');
+    const storageRef = ref(storage, `contestants/${contestantId}-${Date.now()}.${ext}`);
+    await uploadString(storageRef, dataUrl, 'data_url', { contentType });
     const downloadUrl = await getDownloadURL(storageRef);
     return { url: downloadUrl, usedStorage: true };
   } catch {
-    // Fallback to compact JPEG data URL if Storage bucket rules deny or CORS blocks upload
+    // Fallback to compact compressed data URL if Storage bucket rules deny or CORS blocks upload
     if (dataUrl.length > 700_000) {
       throw new Error('PHOTO_TOO_LARGE_FOR_FIRESTORE_FALLBACK');
     }
@@ -243,6 +263,24 @@ export async function removeContestant(id: string): Promise<void> {
   }
 }
 
+export async function clearDemoContestantsInFirestore(): Promise<number> {
+  try {
+    const q = query(
+      collection(db, COLLECTIONS.contestants),
+      where('isDemo', '==', true),
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return 0;
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    return snap.size;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, COLLECTIONS.contestants);
+    throw error;
+  }
+}
+
 export async function castLiveVote(
   contestantId: string,
   voteRecord: VoteRecord,
@@ -251,8 +289,8 @@ export async function castLiveVote(
   try {
     const batch = writeBatch(db);
     batch.update(doc(db, COLLECTIONS.contestants, contestantId), {
-      votes: increment(1),
-      recentVotes: increment(1),
+      votes: increment(POINTS_PER_VOTE),
+      recentVotes: increment(POINTS_PER_VOTE),
       ...(voteRecord.flagged ? { suspiciousCount: increment(1) } : {}),
     });
     batch.set(doc(db, COLLECTIONS.votes, voteRecord.id), voteRecord);

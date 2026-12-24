@@ -1,5 +1,6 @@
 import { createInitialAppState, DEFAULT_AD_SLOTS, DEFAULT_SETTINGS } from '../data/seedData';
 import type { AppState, Language } from '../types';
+import { computeScaledDimensions } from './votingLogic';
 
 const STATE_KEY = 'votevibelive_state_v1';
 const LANG_KEY = 'votevibelive_lang_v1';
@@ -30,9 +31,10 @@ export function loadAppState(): AppState {
       return createInitialAppState();
     }
     const base = createInitialAppState();
+    const cleanedContestants = parsed.contestants.filter((c) => !c.isOpenSlot);
     return {
       version: 1,
-      contestants: parsed.contestants,
+      contestants: cleanedContestants.length > 0 ? cleanedContestants : base.contestants,
       votes: Array.isArray(parsed.votes) ? parsed.votes.slice(0, 300) : [],
       referralVisits: Array.isArray(parsed.referralVisits) ? parsed.referralVisits.slice(0, 300) : [],
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
@@ -69,7 +71,8 @@ export function clearAppState(): AppState {
 }
 
 /**
- * Compresses an uploaded image File into a compact JPEG data URL suitable for localStorage preview.
+ * Compresses an uploaded image File on an offscreen HTML5 Canvas to max 720px
+ * in WebP (0.78 quality), automatically falling back to JPEG (0.78 quality) when unsupported.
  */
 export async function compressImageToDataUrl(file: File, maxDimension = 720, quality = 0.78): Promise<string> {
   if (file.size > 6 * 1024 * 1024) {
@@ -82,9 +85,7 @@ export async function compressImageToDataUrl(file: File, maxDimension = 720, qua
       const img = new Image();
       img.onerror = () => reject(new Error('DECODE_FAILED'));
       img.onload = () => {
-        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
+        const { width, height } = computeScaledDimensions(img.width, img.height, maxDimension);
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
@@ -93,7 +94,14 @@ export async function compressImageToDataUrl(file: File, maxDimension = 720, qua
           reject(new Error('CANVAS_FAILED'));
           return;
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, width, height);
+        const webpDataUrl = canvas.toDataURL('image/webp', quality);
+        if (webpDataUrl.startsWith('data:image/webp')) {
+          resolve(webpDataUrl);
+          return;
+        }
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.src = String(reader.result);

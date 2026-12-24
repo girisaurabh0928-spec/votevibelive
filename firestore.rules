@@ -23,7 +23,7 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['cutest-pets', 'best-creators', 'streetwear', 'photography', 'gaming', 'talent'];
+      return cat in ['open-entry', 'cutest-pets', 'best-creators', 'streetwear', 'photography', 'gaming', 'talent'];
     }
 
     function isValidContestant(data) {
@@ -40,7 +40,8 @@ service cloud.firestore {
         && data.isOpenSlot is bool;
     }
 
-    // Public read of contestants; visitors may submit new entries or increment counters by +1.
+    // Public read of contestants; visitors may submit new entries (starting at 100 Vote Points)
+    // or increment vote points by +100 per verified vote.
     // Restrict delete/status moderation to admins for production launches.
     match /contestants/{contestantId} {
       allow read: if true;
@@ -49,7 +50,7 @@ service cloud.firestore {
         isAdmin() ||
         (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes', 'recentVotes', 'suspiciousCount']) &&
-          request.resource.data.votes == resource.data.votes + 1
+          request.resource.data.votes == resource.data.votes + 100
         ) ||
         (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shares']) &&

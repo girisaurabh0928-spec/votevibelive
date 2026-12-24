@@ -333,7 +333,8 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const isMobileViewport = window.innerWidth < 768;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.shadowMap.enabled = false;
     renderer.setClearColor(0x000000, 0);
 
@@ -391,7 +392,10 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
       emissive: new THREE.Color(0x162452),
       emissiveIntensity: 0.38,
     });
-    const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(2.05, 48, 36), earthMat);
+    const earthSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(2.05, isMobileViewport ? 32 : 48, isMobileViewport ? 24 : 36),
+      earthMat,
+    );
     earthGroup.add(earthSphere);
 
     // Subtle geodesic wireframe cage over Earth
@@ -504,8 +508,8 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     medallionGroup.scale.setScalar(0.76);
     medallionPivot.add(medallionGroup);
 
-    // 4. Floating Particle Starfield
-    const particleCount = 260;
+    // 4. Floating Particle Starfield (adaptive count for mobile < 768px)
+    const particleCount = isMobileViewport ? 90 : 220;
     const positions = new Float32Array(particleCount * 3);
     const colors = new Float32Array(particleCount * 3);
     const cGold = new THREE.Color(0xf7dfa3);
@@ -546,6 +550,9 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
 
     let frameId = 0;
     let disposed = false;
+    let isInView = true;
+    let isTabVisible = typeof document !== 'undefined' ? document.visibilityState !== 'hidden' : true;
+    let running = false;
     let lastTime = performance.now();
     let elapsed = 0;
     let pointerX = 0;
@@ -554,6 +561,7 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
     let smoothY = 0;
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (!isInView || !isTabVisible) return;
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
       pointerX = Math.max(-1, Math.min(1, nx));
@@ -566,6 +574,7 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
       const h = Math.max(mountRef.current.clientHeight, 300);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(w, h);
     };
 
@@ -574,17 +583,14 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
       setFallbackMode(true);
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('resize', handleResize);
-    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
-
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
       if (gl && typeof gl.fenceSync === 'function') {
         const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
         const poll = () => {
-          if (disposed) {
+          if (disposed || !isInView || !isTabVisible) {
+            running = false;
             if (sync) gl.deleteSync(sync);
             return;
           }
@@ -626,30 +632,75 @@ export function HeroScene3D({ className = '' }: HeroScene3DProps) {
       renderer.render(scene, camera);
     };
 
+    const tick = () => {
+      if (disposed || !isInView || !isTabVisible) {
+        running = false;
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
+      lastTime = now;
+      renderFrame(dt);
+      if (isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const stopLoop = () => {
+      running = false;
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+    };
+
+    const startLoop = () => {
+      if (disposed || prefersReduced || running || !isInView || !isTabVisible) return;
+      running = true;
+      lastTime = performance.now();
+      tick();
+    };
+
+    const handleVisibility = () => {
+      isTabVisible = document.visibilityState !== 'hidden';
+      if (isTabVisible && isInView) startLoop();
+      else stopLoop();
+    };
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          isInView = Boolean(entry?.isIntersecting);
+          if (isInView && isTabVisible) startLoop();
+          else stopLoop();
+        },
+        { rootMargin: '80px 0px' },
+      );
+      io.observe(container);
+    }
+
+    if (!isMobileViewport) {
+      window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    }
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('visibilitychange', handleVisibility);
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+
     if (prefersReduced) {
       renderFrame(0.016);
     } else {
-      const tick = () => {
-        if (disposed) return;
-        const now = performance.now();
-        const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
-        lastTime = now;
-        renderFrame(dt);
-        if (isSoftwareGl) {
-          afterDraw(tick);
-        } else {
-          frameId = window.requestAnimationFrame(tick);
-        }
-      };
-      tick();
+      startLoop();
     }
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
+      stopLoop();
+      io?.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibility);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
 
       scene.traverse((obj) => {

@@ -128,14 +128,14 @@ export async function downloadContestantShareCard(
   ctx.font = '500 30px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(contestant.city, 84, 1118);
 
-  // Vote count block
+  // Vote Points block
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f7dfa3';
   ctx.font = '700 68px "JetBrains Mono", monospace';
-  ctx.fillText(String(contestant.votes), 996, 1064);
+  ctx.fillText(new Intl.NumberFormat('en-US').format(contestant.votes), 996, 1064);
   ctx.fillStyle = 'rgba(244,246,251,0.65)';
-  ctx.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('VOTES', 996, 1106);
+  ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('VOTE POINTS', 996, 1106);
   ctx.textAlign = 'left';
 
   // Footer divider and URL

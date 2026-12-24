@@ -35,8 +35,58 @@ export function isSafeImageUrl(url: string | null | undefined): boolean {
   }
 }
 
+export function computeScaledDimensions(
+  width: number,
+  height: number,
+  maxDimension = 720,
+): { width: number; height: number } {
+  const safeW = Math.max(1, Math.round(width));
+  const safeH = Math.max(1, Math.round(height));
+  const safeMax = Math.max(1, Math.round(maxDimension));
+  const scale = Math.min(1, safeMax / Math.max(safeW, safeH));
+  return {
+    width: Math.max(1, Math.round(safeW * scale)),
+    height: Math.max(1, Math.round(safeH * scale)),
+  };
+}
+
+export function getAdaptiveParticleCount(viewportWidth: number): number {
+  return viewportWidth < 768 ? 90 : 220;
+}
+
+export const POINTS_PER_VOTE = 100;
+export const STARTING_VOTE_POINTS = 100;
+export const REAL_ENTRIES_HIDE_DEMO_THRESHOLD = 3;
+
 /**
- * Computes deterministic 1-indexed standings across active (approved, non-open) contestants.
+ * Counts real user-submitted approved photo entries (non-demo, non-open-slot).
+ */
+export function countRealUserEntries(contestants: Contestant[]): number {
+  return contestants.filter(
+    (c) => !c.isDemo && !c.isOpenSlot && c.status === 'approved' && Boolean(c.photoUrl),
+  ).length;
+}
+
+/**
+ * Returns true once at least 3 real user photos have been submitted, so DEMO entries auto-hide publicly.
+ */
+export function shouldHideDemoEntries(contestants: Contestant[]): boolean {
+  return countRealUserEntries(contestants) >= REAL_ENTRIES_HIDE_DEMO_THRESHOLD;
+}
+
+/**
+ * Filters out DEMO entries on public views once enough real user entries exist.
+ */
+export function getEffectiveContestants(contestants: Contestant[]): Contestant[] {
+  if (shouldHideDemoEntries(contestants)) {
+    return contestants.filter((c) => !c.isDemo);
+  }
+  return contestants;
+}
+
+/**
+ * Computes deterministic 1-indexed standings across active (approved, non-open) contestants
+ * strictly sorted by Vote Points (`votes`) descending.
  */
 export function rankContestants(contestants: Contestant[]): RankedContestant[] {
   const active = contestants
@@ -120,17 +170,13 @@ export function mergeContestantsWithOpenSlots(
   return [...realEntries, ...openSlots].sort((a, b) => a.slotNumber - b.slotNumber);
 }
 
-export function getRisingContenders(contestants: Contestant[], limit = 4): RankedContestant[] {
-  const ranked = rankContestants(contestants);
-  return ranked
-    .slice()
-    .sort((a, b) => {
-      const momentumA = a.recentVotes * 2 + a.referrals;
-      const momentumB = b.recentVotes * 2 + b.referrals;
-      if (momentumB !== momentumA) return momentumB - momentumA;
-      return b.votes - a.votes;
-    })
-    .slice(0, limit);
+/**
+ * Returns Rank #4+ contestants strictly ordered by Vote Points (`votes`) descending
+ * so Top 3 occupy the Podium and Rank #4+ populate Rising Contenders.
+ */
+export function getRisingContenders(contestants: Contestant[], limit?: number): RankedContestant[] {
+  const beyondPodium = rankContestants(contestants).slice(3);
+  return typeof limit === 'number' && limit > 0 ? beyondPodium.slice(0, limit) : beyondPodium;
 }
 
 export function filterContestants(
@@ -140,15 +186,22 @@ export function filterContestants(
   includeHidden = false,
 ): Contestant[] {
   const q = searchQuery.trim().toLowerCase();
-  return contestants.filter((c) => {
-    if (!includeHidden && c.status !== 'approved') return false;
-    if (category !== 'all' && c.category !== category) return false;
-    if (q) {
-      const haystack = `${c.name} ${c.city} ${c.bio} ${c.category}`.toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-    return true;
-  });
+  return contestants
+    .filter((c) => {
+      if (!includeHidden && c.status !== 'approved') return false;
+      if (category !== 'all' && c.category !== category) return false;
+      if (q) {
+        const haystack = `${c.name} ${c.city} ${c.bio} ${c.category}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    })
+    .slice()
+    .sort((a, b) => {
+      if (b.votes !== a.votes) return b.votes - a.votes;
+      if (b.referrals !== a.referrals) return b.referrals - a.referrals;
+      return a.slotNumber - b.slotNumber;
+    });
 }
 
 export function computeCountdown(endDateIso: string, nowMs = Date.now()): CountdownParts {
@@ -190,16 +243,16 @@ export function canCastVote(
 export function validateEntryInput(input: EntrySubmissionInput): ValidationErrors {
   const errors: ValidationErrors = {};
   const name = input.name.trim();
-  const city = input.city.trim();
-  const bio = input.bio.trim();
+  const city = (input.city ?? '').trim();
+  const bio = (input.bio ?? '').trim();
 
   if (name.length < 2 || name.length > 40) {
     errors.name = 'name';
   }
-  if (city.length < 2 || city.length > 45) {
+  if (city.length > 0 && city.length > 45) {
     errors.city = 'city';
   }
-  if (bio.length < 10 || bio.length > 180) {
+  if (bio.length > 0 && bio.length > 180) {
     errors.bio = 'bio';
   }
   if (input.photoDataUrl && !isSafeImageUrl(input.photoDataUrl)) {

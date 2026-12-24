@@ -1,4 +1,4 @@
-import { Globe, Menu, X } from 'lucide-react';
+import { Camera, Crown, Globe, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import type { TranslationDict } from '../data/translations';
 import type { Language } from '../types';
@@ -9,9 +9,17 @@ interface NavbarProps {
   onToggleLang: () => void;
   onOpenUpload: () => void;
   onOpenAdmin: () => void;
+  onNavigateSection?: (hash: string) => void;
 }
 
-export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: NavbarProps) {
+export function Navbar({
+  copy,
+  lang,
+  onToggleLang,
+  onOpenUpload,
+  onOpenAdmin,
+  onNavigateSection,
+}: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
@@ -21,8 +29,9 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
     { href: '#rules', label: copy.nav.rules },
   ];
 
-  const handleLinkClick = () => {
+  const handleLinkClick = (href: string) => {
     setMobileOpen(false);
+    onNavigateSection?.(href);
   };
 
   return (
@@ -31,6 +40,7 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
         {/* Zone 1: Brand Wordmark */}
         <a
           href="#top"
+          onClick={() => handleLinkClick('#top')}
           className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[#f7dfa3] transition-colors"
         >
           {copy.brand}
@@ -42,6 +52,7 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
             <a
               key={item.href}
               href={item.href}
+              onClick={() => handleLinkClick(item.href)}
               className="whitespace-nowrap shrink-0 py-1 hover:text-white transition-colors"
             >
               {item.label}
@@ -57,12 +68,12 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
         </nav>
 
         {/* Zone 3: Language Switcher + Primary Action */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleLang}
             aria-label={`Switch language to ${lang === 'en' ? 'Hindi' : 'English'}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-[#e8c373]/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="tap-spring inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-[#e8c373]/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <Globe className="h-3.5 w-3.5 text-[#e8c373]" aria-hidden="true" />
             <span>{copy.nav.langToggle}</span>
@@ -71,9 +82,13 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
           <button
             type="button"
             onClick={onOpenUpload}
-            className="hidden sm:inline-flex items-center rounded-lg bg-gradient-to-r from-[#e8c373] to-[#f4dfa8] px-4 py-1.5 text-xs font-bold text-[#140e04] shadow-[0_8px_24px_-8px_rgba(232,195,115,0.65)] hover:brightness-105 transition whitespace-nowrap shrink-0"
+            className="btn-participate tap-spring hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
           >
-            {copy.nav.enterFree}
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              <Crown className="h-3.5 w-3.5 stroke-[2.4] text-[#080502]" />
+              <Camera className="h-3.5 w-3.5 stroke-[2.4] text-[#080502]" />
+            </span>
+            <span>{copy.nav.enterFree}</span>
           </button>
 
           <button
@@ -81,9 +96,9 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? copy.nav.menuClose : copy.nav.menuOpen}
-            className="inline-flex md:hidden items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] p-2 text-slate-200 hover:text-white"
+            className="tap-spring inline-flex md:hidden min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-slate-200 hover:text-white"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
@@ -92,15 +107,15 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
       {mobileOpen && (
         <nav
           aria-label="Mobile"
-          className="md:hidden mx-auto mt-2 max-w-6xl rounded-2xl border border-white/10 bg-[#080c17]/96 p-4 shadow-2xl"
+          className="md:hidden mx-auto mt-2 max-w-6xl rounded-2xl border border-white/10 bg-[#080c17]/98 p-4 shadow-2xl"
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             {navLinks.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                onClick={handleLinkClick}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/[0.06] hover:text-white"
+                onClick={() => handleLinkClick(item.href)}
+                className="tap-spring flex min-h-[48px] items-center rounded-lg px-3.5 text-sm font-medium text-slate-200 hover:bg-white/[0.06] hover:text-white"
               >
                 {item.label}
               </a>
@@ -111,7 +126,7 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
                 setMobileOpen(false);
                 onOpenAdmin();
               }}
-              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/[0.06] hover:text-[#f7dfa3]"
+              className="tap-spring flex min-h-[48px] items-center rounded-lg px-3.5 text-left text-sm font-medium text-slate-200 hover:bg-white/[0.06] hover:text-[#f7dfa3]"
             >
               {copy.nav.admin}
             </button>
@@ -121,9 +136,13 @@ export function Navbar({ copy, lang, onToggleLang, onOpenUpload, onOpenAdmin }: 
                 setMobileOpen(false);
                 onOpenUpload();
               }}
-              className="mt-2 rounded-lg bg-gradient-to-r from-[#e8c373] to-[#f4dfa8] px-4 py-2.5 text-sm font-bold text-[#140e04]"
+              className="btn-participate tap-spring mt-2 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold"
             >
-              {copy.nav.enterFree}
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <Crown className="h-4 w-4 stroke-[2.4] text-[#080502]" />
+                <Camera className="h-4 w-4 stroke-[2.4] text-[#080502]" />
+              </span>
+              <span>{copy.nav.enterFree}</span>
             </button>
           </div>
         </nav>

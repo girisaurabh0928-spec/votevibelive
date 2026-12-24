@@ -30,11 +30,11 @@ export function AdSlot({ config, copy, compact = false }: AdSlotProps) {
       id={config.id}
       data-ad-network={config.network}
       aria-label={`${copy.label}: ${placementName}`}
-      className={`mx-auto w-full max-w-6xl ${compact ? 'my-4' : 'my-8'}`}
+      className={`contain-card mx-auto w-full max-w-6xl ${compact ? 'my-4' : 'my-8'}`}
     >
       <div
         className={`flex flex-col sm:flex-row items-center justify-between gap-2 rounded-xl border border-dashed border-white/12 bg-white/[0.02] px-5 ${
-          compact ? 'py-3' : 'py-4'
+          compact ? 'min-h-[76px] py-3' : 'min-h-[88px] py-4'
         } text-center sm:text-left`}
       >
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-xs text-slate-400">

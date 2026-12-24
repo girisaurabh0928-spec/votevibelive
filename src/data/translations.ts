@@ -2,6 +2,7 @@ import type { CategoryId, Language } from '../types';
 
 export const CATEGORY_IDS: CategoryId[] = [
   'all',
+  'open-entry',
   'cutest-pets',
   'best-creators',
   'streetwear',
@@ -91,6 +92,8 @@ export interface TranslationDict {
     subtitle: string;
     momentumLabel: string;
     referralsLabel: string;
+    participateCallout: string;
+    participateCalloutSub: string;
   };
   leaderboard: {
     kicker: string;
@@ -158,6 +161,17 @@ export interface TranslationDict {
     localLimitNote: string;
     shareMessageTemplate: string;
   };
+  spotlight: {
+    kicker: string;
+    verifiedVoteBtn: string;
+    verifyingLabel: string;
+    verifyingSub: string;
+    verifiedDoneBtn: string;
+    viewPodiumBtn: string;
+    backToAllBtn: string;
+    shareHeadline: string;
+    pointsAddedBurst: string;
+  };
   uploadModal: {
     kicker: string;
     title: string;
@@ -178,7 +192,10 @@ export interface TranslationDict {
     validationName: string;
     validationCity: string;
     validationBio: string;
+    validationPhotoRequired: string;
     validationPhotoSize: string;
+    dropzoneTitle: string;
+    dropzoneSubtitle: string;
     localPreviewNote: string;
     successToast: string;
   };
@@ -220,7 +237,10 @@ export interface TranslationDict {
       cancel: string;
       clearFlag: string;
       resetVotes: string;
+      clearAllDemo: string;
     };
+    demoAutoHiddenNote: string;
+    noDemoRemaining: string;
     status: {
       approved: string;
       pending: string;
@@ -283,6 +303,7 @@ export interface TranslationDict {
     localReset: string;
     syncFallback: string;
     photoStorageNote: string;
+    demoCleared: string;
   };
 }
 
@@ -295,7 +316,7 @@ export const translations: Record<Language, TranslationDict> = {
       leaderboard: 'Leaderboard',
       rules: 'Rules',
       admin: 'Admin',
-      enterFree: 'Enter Free',
+      enterFree: 'Participate',
       langToggle: 'हिंदी',
       menuOpen: 'Open menu',
       menuClose: 'Close menu',
@@ -309,7 +330,7 @@ export const translations: Record<Language, TranslationDict> = {
       subheading:
         'Join the global competition. Share your profile, collect community votes, and compete for the $100 championship prize.',
       exploreCta: 'Explore Voting',
-      enterCta: 'Enter Free',
+      enterCta: 'Participate',
       countdownTitle: 'Championship Countdown',
       days: 'Days',
       hours: 'Hours',
@@ -317,8 +338,8 @@ export const translations: Record<Language, TranslationDict> = {
       seconds: 'Sec',
       eligibilityNote:
         '18+ or guardian consent required where applicable. Contest dates, rules, and payout terms apply. No purchase required.',
-      liveStatsEntries: 'Showcase Slots',
-      liveStatsVotes: 'Tracked Votes',
+      liveStatsEntries: 'Active Contestants',
+      liveStatsVotes: 'Total Vote Points',
       liveStatsCategories: 'Categories',
       liveStatsPrize: 'Top Prize',
       sceneHint: 'Move pointer to orbit 3D globe',
@@ -339,12 +360,13 @@ export const translations: Record<Language, TranslationDict> = {
       cycleEnds: 'Cycle closes',
     },
     categories: {
-      kicker: 'Live Competition Categories',
-      title: 'Discover & Vote Across 15 Slots',
+      kicker: 'Live Competition',
+      title: 'Discover & Vote for Contestants',
       subtitle:
-        'Six demo profiles illustrate the experience across every category. Nine open showcase slots are ready for free community submissions.',
+        'Explore active entries across every category or upload any photo as an Open Entry in seconds.',
       items: {
-        all: 'All Categories',
+        all: 'All Entries',
+        'open-entry': 'Open Entry',
         'cutest-pets': 'Cutest Pets',
         'best-creators': 'Best Creators',
         streetwear: 'Streetwear',
@@ -353,13 +375,13 @@ export const translations: Record<Language, TranslationDict> = {
         talent: 'Talent',
       },
       showingCount: 'Showing',
-      openSlotLabel: 'Open Slot',
-      openSlotTitle: 'Claim this showcase spot',
-      openSlotCta: 'Enter Free',
+      openSlotLabel: 'Open Entry',
+      openSlotTitle: 'Click Here to Participate',
+      openSlotCta: 'Participate',
       demoTag: 'DEMO',
       voteBtn: 'Vote',
       shareBtn: 'Share',
-      votesUnit: 'votes',
+      votesUnit: 'Vote Points',
       emptyTitle: 'No contestants match this filter',
       emptyBody: 'Try switching categories or clearing your search query.',
       resetFilter: 'Show All Categories',
@@ -368,7 +390,7 @@ export const translations: Record<Language, TranslationDict> = {
     podium: {
       kicker: 'Top 3 Winners Podium',
       title: 'Leading The Global Standings',
-      subtitle: 'Rankings update instantly as community votes are recorded in the current cycle.',
+      subtitle: 'Strictly sorted by Vote Points descending. Every verified vote adds +100 Vote Points instantly.',
       first: '1st Place · Gold',
       second: '2nd Place · Silver',
       third: '3rd Place · Bronze',
@@ -377,22 +399,24 @@ export const translations: Record<Language, TranslationDict> = {
     },
     rising: {
       kicker: 'Rising Contenders',
-      title: 'Fastest Momentum This Cycle',
-      subtitle: 'Profiles gaining recent votes and shared-link referrals.',
-      momentumLabel: 'Recent',
+      title: 'Rank #4+ Contenders Chasing The Podium',
+      subtitle: 'Sorted live by Vote Points descending. Cast verified votes (+100 Vote Points) to propel them into the Top 3.',
+      momentumLabel: 'Vote Points',
       referralsLabel: 'Referrals',
+      participateCallout: 'Click Here to Participate • Win $100 USD',
+      participateCalloutSub: 'Upload any photo with your name to start with 100 Vote Points on the live grid.',
     },
     leaderboard: {
       kicker: 'Global Leaderboard',
       title: 'Live Standings & Share Reach',
-      subtitle: 'Sort by total votes, referral clicks, or recent momentum. Every contestant has a shareable link.',
+      subtitle: 'Sorted strictly by Vote Points descending by default. Every verified vote adds +100 Vote Points.',
       rank: 'Rank',
       contestant: 'Contestant',
       category: 'Category',
-      votes: 'Votes',
+      votes: 'Vote Points',
       referrals: 'Referrals',
       action: 'Actions',
-      sortVotes: 'By Votes',
+      sortVotes: 'By Vote Points',
       sortReferrals: 'By Referrals',
       sortRecent: 'By Momentum',
       vote: 'Vote',
@@ -464,7 +488,7 @@ export const translations: Record<Language, TranslationDict> = {
         },
         {
           q: 'How are advertisements kept unobtrusive?',
-          a: 'All nine responsive ad containers sit in clearly separated bands labeled Advertisement Slot. None overlap voting or upload buttons, auto-refresh artificially, or force impressions.',
+          a: 'All eleven responsive ad containers sit in clearly separated bands labeled Advertisement Slot (including two policy-safe bands on each contestant spotlight page). None overlap voting or upload buttons, auto-refresh artificially, or force impressions.',
         },
         {
           q: 'Can I switch between English and Hindi?',
@@ -495,34 +519,48 @@ export const translations: Record<Language, TranslationDict> = {
       shareMessageTemplate:
         'Vote for {name} ({city}) in VoteVibeLive ({category})! Help climb the global leaderboard for the $100 USD championship:',
     },
+    spotlight: {
+      kicker: 'Official Shareable Ballot',
+      verifiedVoteBtn: 'Cast Verified Vote (+100 Vote Points)',
+      verifyingLabel: 'Verifying genuine human vote...',
+      verifyingSub: 'Adding +100 Vote Points to Firebase Firestore after this quick check.',
+      verifiedDoneBtn: '+100 Vote Points Added! · Thank You',
+      viewPodiumBtn: 'View Updated 3D Podium',
+      backToAllBtn: 'Back to All Contestants',
+      shareHeadline: 'Share This Ballot',
+      pointsAddedBurst: '+100 Vote Points Added!',
+    },
     uploadModal: {
-      kicker: 'Free Competition Entry',
-      title: 'Claim Your Showcase Slot',
-      subtitle: 'Add your photo and details to appear immediately in the live voting grid.',
-      nameLabel: 'Contestant or Pet Name',
+      kicker: 'Open Entry · Free',
+      title: 'Participate in Seconds',
+      subtitle: 'Enter your name and upload any photo — no category restriction.',
+      nameLabel: 'Your Name',
       namePlaceholder: 'e.g. Mateo or Luna',
-      cityLabel: 'City & State / Country',
+      cityLabel: 'City (Optional)',
       cityPlaceholder: 'e.g. Seattle, WA',
       categoryLabel: 'Category',
-      bioLabel: 'Short Tagline or Bio',
+      bioLabel: 'Short Bio (Optional)',
       bioPlaceholder: 'Tell voters what makes this entry stand out.',
-      photoLabel: 'Entry Photo',
-      photoHint: 'PNG, JPG, or WebP. Uploaded to Firebase Storage (or compact fallback if bucket rules block uploads).',
-      choosePhoto: 'Upload Photo',
-      removePhoto: 'Remove',
-      submit: 'Publish Free Entry',
+      photoLabel: 'Upload Photo',
+      photoHint: 'PNG, JPG, or WebP · Click the box below to choose any photo.',
+      choosePhoto: 'Choose Photo',
+      removePhoto: 'Remove Photo',
+      submit: 'Participate',
       cancel: 'Cancel',
       validationName: 'Please enter a name between 2 and 40 characters.',
       validationCity: 'Please enter a city between 2 and 45 characters.',
       validationBio: 'Please write a short bio between 10 and 180 characters.',
+      validationPhotoRequired: 'Please upload a photo to participate.',
       validationPhotoSize: 'Photo file is too large. Choose an image under 6 MB.',
+      dropzoneTitle: 'Click to Upload Any Photo',
+      dropzoneSubtitle: 'PNG, JPG, or WebP · Instant preview',
       localPreviewNote:
-        'Entries and photos sync in real time to Firebase Firestore (project "votevibelive") with automatic local cache fallback if rules deny access.',
-      successToast: 'Your entry is now live in the voting grid.',
+        'Entries and photos sync in real time to Firebase Firestore ("votevibelive") under Open Entry.',
+      successToast: 'You are live with 100 starting Vote Points! Share your link to climb fast.',
     },
     admin: {
       title: 'Admin Console',
-      subtitle: 'Manage entries, review vote integrity, edit dates & prize terms, and configure all 9 ad placements.',
+      subtitle: 'Manage entries, review vote integrity, edit dates & prize terms, and configure all 11 ad placements.',
       close: 'Close Admin',
       lock: 'Lock Console',
       previewBanner:
@@ -560,7 +598,11 @@ export const translations: Record<Language, TranslationDict> = {
         cancel: 'Cancel',
         clearFlag: 'Clear Flag',
         resetVotes: 'Reset Votes',
+        clearAllDemo: 'Clear All DEMO Entries',
       },
+      demoAutoHiddenNote:
+        '3+ real user photos are live — DEMO entries are automatically hidden from public views and ready to clear.',
+      noDemoRemaining: 'No DEMO entries remaining.',
       status: {
         approved: 'Approved',
         pending: 'Pending',
@@ -578,11 +620,11 @@ export const translations: Record<Language, TranslationDict> = {
       maxVotesLabel: 'Max Daily Votes (Local)',
       eligibilityLabel: 'Eligibility Summary',
       analyticsVisits: 'Total Visits',
-      analyticsVotes: 'Total Votes',
+      analyticsVotes: 'Total Vote Points',
       analyticsReferrals: 'Referral Clicks',
       analyticsShares: 'Share Actions',
       analyticsTopReferrers: 'Top Referral Performers',
-      analyticsByCategory: 'Votes by Category',
+      analyticsByCategory: 'Vote Points by Category',
       adPolicyNote:
         'Unapproved external ad scripts are never auto-injected. Configure Google AdSense or Adsterra slot IDs below; no automatic refresh or forced impressions are permitted.',
       adModeLabels: {
@@ -600,6 +642,8 @@ export const translations: Record<Language, TranslationDict> = {
       label: 'Advertisement',
       placementNames: {
         'ad-top': 'Below Hero Banner',
+        'ad-vote-top': 'Vote Spotlight Top Banner',
+        'ad-vote-middle': 'Vote Spotlight Native Slot',
         'ad-prize': 'Below Prize Vault',
         'ad-category': 'Below Categories',
         'ad-middle': 'Between Contestant Cards',
@@ -624,7 +668,7 @@ export const translations: Record<Language, TranslationDict> = {
       backToTop: 'Back to top',
     },
     toasts: {
-      voteSuccess: 'Vote recorded for {name}.',
+      voteSuccess: '+100 Vote Points Added! ({name})',
       voteCooldown: 'Cooldown active for {name}. Share their link to invite more votes.',
       referralTracked: 'Referral link verified for {name}.',
       linkCopied: 'Shareable link copied to clipboard.',
@@ -636,6 +680,7 @@ export const translations: Record<Language, TranslationDict> = {
       localReset: 'Local preview data reset.',
       syncFallback: 'Firestore sync unavailable — using local cache until Console rules allow access.',
       photoStorageNote: 'Saved photo with compact fallback (configure Firebase Storage rules for full CDN uploads).',
+      demoCleared: 'Cleared {count} DEMO entries.',
     },
   },
   hi: {
@@ -646,7 +691,7 @@ export const translations: Record<Language, TranslationDict> = {
       leaderboard: 'लीडरबोर्ड',
       rules: 'नियम',
       admin: 'एडमिन',
-      enterFree: 'मुफ़्त प्रवेश',
+      enterFree: 'भाग लें',
       langToggle: 'English',
       menuOpen: 'मेनू खोलें',
       menuClose: 'मेनू बंद करें',
@@ -660,7 +705,7 @@ export const translations: Record<Language, TranslationDict> = {
       subheading:
         'ग्लोबल प्रतियोगिता में शामिल हों। अपनी प्रोफ़ाइल शेयर करें, कम्युनिटी वोट इकट्ठा करें और $100 चैंपियनशिप पुरस्कार के लिए प्रतिस्पर्धा करें।',
       exploreCta: 'वोटिंग देखें',
-      enterCta: 'मुफ़्त प्रवेश करें',
+      enterCta: 'भाग लें',
       countdownTitle: 'चैंपियनशिप काउंटडाउन',
       days: 'दिन',
       hours: 'घंटे',
@@ -668,8 +713,8 @@ export const translations: Record<Language, TranslationDict> = {
       seconds: 'सेकंड',
       eligibilityNote:
         'जहाँ लागू हो वहाँ 18+ या अभिभावक अनुमति आवश्यक। तिथियाँ, नियम और भुगतान शर्तें लागू। कोई खरीदारी आवश्यक नहीं।',
-      liveStatsEntries: 'शोकेस स्लॉट',
-      liveStatsVotes: 'दर्ज वोट',
+      liveStatsEntries: 'सक्रिय प्रतिभागी',
+      liveStatsVotes: 'कुल वोट पॉइंट्स',
       liveStatsCategories: 'श्रेणियाँ',
       liveStatsPrize: 'शीर्ष पुरस्कार',
       sceneHint: '3D ग्लोब घुमाने के लिए पॉइंटर हिलाएँ',
@@ -689,12 +734,13 @@ export const translations: Record<Language, TranslationDict> = {
       cycleEnds: 'चक्र समाप्त होगा',
     },
     categories: {
-      kicker: 'लाइव प्रतियोगिता श्रेणियाँ',
-      title: '15 स्लॉट देखें और वोट करें',
+      kicker: 'लाइव प्रतियोगिता',
+      title: 'प्रतिभागी देखें और वोट करें',
       subtitle:
-        'छह DEMO प्रोफ़ाइल हर श्रेणी का अनुभव दिखाती हैं। नौ ओपन शोकेस स्लॉट मुफ़्त कम्युनिटी प्रविष्टियों के लिए उपलब्ध हैं।',
+        'सभी श्रेणियों में सक्रिय प्रविष्टियाँ देखें या Open Entry के रूप में कोई भी फ़ोटो तुरंत अपलोड करें।',
       items: {
-        all: 'सभी श्रेणियाँ',
+        all: 'सभी प्रविष्टियाँ',
+        'open-entry': 'ओपन एंट्री',
         'cutest-pets': 'सबसे प्यारे पालतू',
         'best-creators': 'सर्वश्रेष्ठ क्रिएटर्स',
         streetwear: 'स्ट्रीटवियर',
@@ -703,13 +749,13 @@ export const translations: Record<Language, TranslationDict> = {
         talent: 'टैलेंट',
       },
       showingCount: 'दिखा रहे हैं',
-      openSlotLabel: 'खाली स्लॉट',
-      openSlotTitle: 'यह शोकेस स्थान पाएं',
-      openSlotCta: 'मुफ़्त प्रवेश',
+      openSlotLabel: 'ओपन एंट्री',
+      openSlotTitle: 'भाग लेने के लिए यहाँ क्लिक करें',
+      openSlotCta: 'भाग लें',
       demoTag: 'DEMO',
       voteBtn: 'वोट करें',
       shareBtn: 'शेयर',
-      votesUnit: 'वोट',
+      votesUnit: 'वोट पॉइंट्स',
       emptyTitle: 'इस फ़िल्टर से कोई प्रतिभागी नहीं मिला',
       emptyBody: 'श्रेणी बदलें या खोज शब्द साफ़ करें।',
       resetFilter: 'सभी श्रेणियाँ दिखाएँ',
@@ -718,7 +764,7 @@ export const translations: Record<Language, TranslationDict> = {
     podium: {
       kicker: 'शीर्ष 3 विजेता पोडियम',
       title: 'ग्लोबल रैंकिंग में आगे',
-      subtitle: 'वोट दर्ज होने के साथ रैंकिंग तुरंत अपडेट होती है।',
+      subtitle: 'वोट पॉइंट्स के घटते क्रम में लाइव रैंकिंग। हर सत्यापित वोट पर +100 वोट पॉइंट्स जुड़ते हैं।',
       first: 'प्रथम स्थान · गोल्ड',
       second: 'द्वितीय स्थान · सिल्वर',
       third: 'तृतीय स्थान · ब्रॉन्ज़',
@@ -727,22 +773,24 @@ export const translations: Record<Language, TranslationDict> = {
     },
     rising: {
       kicker: 'उभरते प्रतिभागी',
-      title: 'इस चक्र में तेज़ बढ़त',
-      subtitle: 'वे प्रोफ़ाइल जिन्हें हाल ही में अधिक वोट और शेयर रेफ़रल मिले हैं।',
-      momentumLabel: 'हालिया',
+      title: 'रैंक #4+ प्रतिभागी (पोडियम की दौड़)',
+      subtitle: 'वोट पॉइंट्स के अनुसार लाइव क्रमबद्ध। +100 वोट पॉइंट्स देकर उन्हें शीर्ष 3 में पहुँचाएँ।',
+      momentumLabel: 'वोट पॉइंट्स',
       referralsLabel: 'रेफ़रल',
+      participateCallout: 'भाग लेने के लिए यहाँ क्लिक करें • $100 USD जीतें',
+      participateCalloutSub: 'अपना नाम और फ़ोटो अपलोड करके 100 शुरुआती वोट पॉइंट्स के साथ जुड़ें।',
     },
     leaderboard: {
       kicker: 'ग्लोबल लीडरबोर्ड',
       title: 'लाइव रैंकिंग और शेयर पहुँच',
-      subtitle: 'कुल वोट, रेफ़रल क्लिक या हालिया बढ़त से क्रमबद्ध करें। हर प्रतिभागी का अपना शेयर लिंक है।',
+      subtitle: 'डिफ़ॉल्ट रूप से कुल वोट पॉइंट्स के घटते क्रम में। हर सत्यापित वोट = +100 वोट पॉइंट्स।',
       rank: 'रैंक',
       contestant: 'प्रतिभागी',
       category: 'श्रेणी',
-      votes: 'वोट',
+      votes: 'वोट पॉइंट्स',
       referrals: 'रेफ़रल',
       action: 'कार्य',
-      sortVotes: 'वोट के अनुसार',
+      sortVotes: 'वोट पॉइंट्स के अनुसार',
       sortReferrals: 'रेफ़रल के अनुसार',
       sortRecent: 'बढ़त के अनुसार',
       vote: 'वोट',
@@ -814,7 +862,7 @@ export const translations: Record<Language, TranslationDict> = {
         },
         {
           q: 'विज्ञापनों को सुरक्षित और साफ़ कैसे रखा गया है?',
-          a: 'सभी नौ रिस्पॉन्सिव विज्ञापन स्लॉट स्पष्ट रूप से अलग हैं और किसी भी वोटिंग या अपलोड बटन को नहीं ढकते। कोई ऑटो-रिफ़्रेश नहीं होता।',
+          a: 'सभी ग्यारह रिस्पॉन्सिव विज्ञापन स्लॉट स्पष्ट रूप से अलग हैं (प्रत्येक प्रतिभागी वोट पेज पर दो सुरक्षित स्लॉट सहित) और किसी भी वोटिंग या अपलोड बटन को नहीं ढकते। कोई ऑटो-रिफ़्रेश नहीं होता।',
         },
         {
           q: 'क्या मैं English और हिंदी बदल सकता हूँ?',
@@ -845,34 +893,48 @@ export const translations: Record<Language, TranslationDict> = {
       shareMessageTemplate:
         'VoteVibeLive ({category}) में {name} ({city}) को वोट दें! $100 USD चैंपियनशिप लीडरबोर्ड में आगे बढ़ने में मदद करें:',
     },
+    spotlight: {
+      kicker: 'आधिकारिक शेयर करने योग्य वोट पेज',
+      verifiedVoteBtn: 'सत्यापित वोट दें (+100 वोट पॉइंट्स)',
+      verifyingLabel: 'वास्तविक मानव वोट सत्यापित किया जा रहा है...',
+      verifyingSub: 'इस जांच के बाद Firebase Firestore में +100 वोट पॉइंट्स जोड़े जाएँगे।',
+      verifiedDoneBtn: '+100 वोट पॉइंट्स जोड़े गए! · धन्यवाद',
+      viewPodiumBtn: 'अपडेटेड 3D पोडियम देखें',
+      backToAllBtn: 'सभी प्रतिभागियों पर वापस जाएँ',
+      shareHeadline: 'यह वोट लिंक शेयर करें',
+      pointsAddedBurst: '+100 वोट पॉइंट्स जोड़े गए!',
+    },
     uploadModal: {
-      kicker: 'मुफ़्त प्रतियोगिता प्रवेश',
-      title: 'अपना शोकेस स्लॉट बुक करें',
-      subtitle: 'लाइव वोटिंग ग्रिड में तुरंत दिखने के लिए अपनी फ़ोटो और विवरण जोड़ें।',
-      nameLabel: 'प्रतिभागी या पालतू का नाम',
+      kicker: 'ओपन एंट्री · मुफ़्त',
+      title: 'सेकंडों में भाग लें',
+      subtitle: 'अपना नाम लिखें और कोई भी फ़ोटो अपलोड करें — कोई श्रेणी प्रतिबंध नहीं।',
+      nameLabel: 'आपका नाम',
       namePlaceholder: 'जैसे आरव या लूना',
-      cityLabel: 'शहर और राज्य / देश',
+      cityLabel: 'शहर (वैकल्पिक)',
       cityPlaceholder: 'जैसे मुंबई, भारत या Austin, TX',
       categoryLabel: 'श्रेणी',
-      bioLabel: 'संक्षिप्त विवरण',
+      bioLabel: 'संक्षिप्त विवरण (वैकल्पिक)',
       bioPlaceholder: 'दर्शकों को बताएँ कि आपकी प्रविष्टि क्यों खास है।',
-      photoLabel: 'प्रविष्टि फ़ोटो',
-      photoHint: 'PNG, JPG, या WebP। Firebase Storage में अपलोड होती है (नियम अवरोध पर कॉम्पैक्ट फ़ॉलबैक)।',
-      choosePhoto: 'फ़ोटो अपलोड करें',
-      removePhoto: 'हटाएँ',
-      submit: 'मुफ़्त प्रविष्टि प्रकाशित करें',
+      photoLabel: 'फ़ोटो अपलोड करें',
+      photoHint: 'PNG, JPG, या WebP · कोई भी फ़ोटो चुनने के लिए नीचे बॉक्स पर क्लिक करें।',
+      choosePhoto: 'फ़ोटो चुनें',
+      removePhoto: 'फ़ोटो हटाएँ',
+      submit: 'भाग लें',
       cancel: 'रद्द करें',
       validationName: 'कृपया 2 से 40 अक्षरों के बीच नाम दर्ज करें।',
       validationCity: 'कृपया 2 से 45 अक्षरों के बीच शहर दर्ज करें।',
       validationBio: 'कृपया 10 से 180 अक्षरों का संक्षिप्त विवरण लिखें।',
+      validationPhotoRequired: 'भाग लेने के लिए कृपया एक फ़ोटो अपलोड करें।',
       validationPhotoSize: 'फ़ोटो फ़ाइल बहुत बड़ी है। 6 MB से छोटी छवि चुनें।',
+      dropzoneTitle: 'कोई भी फ़ोटो अपलोड करने के लिए क्लिक करें',
+      dropzoneSubtitle: 'PNG, JPG, या WebP · तुरंत प्रीव्यू',
       localPreviewNote:
-        'प्रविष्टियाँ और फ़ोटो रीयल-टाइम में Firebase Firestore ("votevibelive") से सिंक होती हैं (नियम अवरोध होने पर लोकल कैश फ़ॉलबैक)।',
-      successToast: 'आपकी प्रविष्टि अब वोटिंग ग्रिड में लाइव है।',
+        'प्रविष्टियाँ और फ़ोटो Open Entry के रूप में रीयल-टाइम में Firebase Firestore ("votevibelive") में सेव होती हैं।',
+      successToast: 'आप 100 शुरुआती वोट पॉइंट्स के साथ लाइव हैं! वोट बढ़ाने के लिए लिंक शेयर करें।',
     },
     admin: {
       title: 'एडमिन कंसोल',
-      subtitle: 'प्रविष्टियाँ प्रबंधित करें, वोट समीक्षा करें, पुरस्कार तिथियाँ बदलें और सभी 9 विज्ञापन स्लॉट नियंत्रित करें।',
+      subtitle: 'प्रविष्टियाँ प्रबंधित करें, वोट समीक्षा करें, पुरस्कार तिथियाँ बदलें और सभी 11 विज्ञापन स्लॉट नियंत्रित करें।',
       close: 'एडमिन बंद करें',
       lock: 'कंसोल लॉक करें',
       previewBanner:
@@ -909,7 +971,11 @@ export const translations: Record<Language, TranslationDict> = {
         cancel: 'रद्द करें',
         clearFlag: 'फ़्लैग हटाएँ',
         resetVotes: 'वोट रीसेट करें',
+        clearAllDemo: 'सभी DEMO प्रविष्टियाँ हटाएँ',
       },
+      demoAutoHiddenNote:
+        '3+ वास्तविक उपयोगकर्ता फ़ोटो लाइव हैं — DEMO प्रविष्टियाँ सार्वजनिक व्यू से स्वतः छिपा दी गई हैं।',
+      noDemoRemaining: 'कोई DEMO प्रविष्टि शेष नहीं है।',
       status: {
         approved: 'स्वीकृत',
         pending: 'लंबित',
@@ -927,11 +993,11 @@ export const translations: Record<Language, TranslationDict> = {
       maxVotesLabel: 'अधिकतम दैनिक वोट (लोकल)',
       eligibilityLabel: 'पात्रता सारांश',
       analyticsVisits: 'कुल विज़िट',
-      analyticsVotes: 'कुल वोट',
+      analyticsVotes: 'कुल वोट पॉइंट्स',
       analyticsReferrals: 'रेफ़रल क्लिक',
       analyticsShares: 'शेयर एक्शन',
       analyticsTopReferrers: 'शीर्ष रेफ़रल प्रदर्शन',
-      analyticsByCategory: 'श्रेणी अनुसार वोट',
+      analyticsByCategory: 'श्रेणी अनुसार वोट पॉइंट्स',
       adPolicyNote:
         'बिना अनुमति वाली बाहरी विज्ञापन स्क्रिप्ट ऑटो-लोड नहीं होती हैं। नीचे AdSense या Adsterra आईडी सेट करें; कोई ऑटो-रिफ़्रेश या ज़बरदस्ती इम्प्रेशन नहीं।',
       adModeLabels: {
@@ -949,6 +1015,8 @@ export const translations: Record<Language, TranslationDict> = {
       label: 'विज्ञापन',
       placementNames: {
         'ad-top': 'हीरो के नीचे बैनर',
+        'ad-vote-top': 'वोट स्पॉटलाइट शीर्ष बैनर',
+        'ad-vote-middle': 'वोट स्पॉटलाइट नेटिव स्लॉट',
         'ad-prize': 'प्राइज़ वॉल्ट के नीचे',
         'ad-category': 'श्रेणियों के नीचे',
         'ad-middle': 'प्रतिभागी कार्ड के बीच',
@@ -973,7 +1041,7 @@ export const translations: Record<Language, TranslationDict> = {
       backToTop: 'ऊपर जाएँ',
     },
     toasts: {
-      voteSuccess: '{name} के लिए वोट दर्ज हुआ।',
+      voteSuccess: '+100 वोट पॉइंट्स जोड़े गए! ({name})',
       voteCooldown: '{name} के लिए कूलडाउन सक्रिय है। अधिक वोट के लिए उनका लिंक शेयर करें।',
       referralTracked: '{name} के लिए रेफ़रल लिंक सत्यापित हुआ।',
       linkCopied: 'शेयर करने योग्य लिंक कॉपी हो गया।',
@@ -985,6 +1053,7 @@ export const translations: Record<Language, TranslationDict> = {
       localReset: 'लोकल प्रीव्यू डेटा रीसेट हुआ।',
       syncFallback: 'Firestore सिंक उपलब्ध नहीं — Console नियम मिलने तक लोकल कैश सक्रिय है।',
       photoStorageNote: 'फ़ोटो कॉम्पैक्ट फ़ॉलबैक में सेव हुई (CDN अपलोड के लिए Storage नियम सेट करें)।',
+      demoCleared: '{count} DEMO प्रविष्टियाँ हटा दी गईं।',
     },
   },
 };
