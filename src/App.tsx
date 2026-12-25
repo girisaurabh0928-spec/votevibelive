@@ -974,7 +974,6 @@ export default function App() {
               onSelectCategory={setActiveCategory}
               onSearchChange={setSearchQuery}
               onOpenVoteModal={openContestantSpotlight}
-              adMiddleConfig={getAdSlot('ad-middle')}
             />
 
             {/* Ad slot #3: Below Categories */}
@@ -984,12 +983,13 @@ export default function App() {
           </>
         )}
 
-        {/* 5. PODIUM, 6. RISING CONTENDERS (+ Glowing Participate Callout), 7. GLOBAL LEADERBOARD */}
+        {/* 5. PODIUM, #ad-middle (300x250), 6. RISING CONTENDERS (+ Glowing Participate Callout), 7. GLOBAL LEADERBOARD */}
         <PodiumAndLeaderboard
           copy={copy}
           lang={lang}
           ranked={ranked}
           rising={rising}
+          adMiddleConfig={getAdSlot('ad-middle')}
           adRisingConfig={getAdSlot('ad-rising')}
           adLeaderboardConfig={getAdSlot('ad-leaderboard')}
           onOpenVoteModal={openContestantSpotlight}

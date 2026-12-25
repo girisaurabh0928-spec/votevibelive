@@ -13,6 +13,7 @@ interface PodiumAndLeaderboardProps {
   lang: Language;
   ranked: RankedContestant[];
   rising: RankedContestant[];
+  adMiddleConfig: AdSlotConfig;
   adRisingConfig: AdSlotConfig;
   adLeaderboardConfig: AdSlotConfig;
   onOpenVoteModal: (c: Contestant) => void;
@@ -26,6 +27,7 @@ export function PodiumAndLeaderboard({
   lang,
   ranked,
   rising,
+  adMiddleConfig,
   adRisingConfig,
   adLeaderboardConfig,
   onOpenVoteModal,
@@ -168,6 +170,11 @@ export function PodiumAndLeaderboard({
           </div>
         </div>
       </section>
+
+      {/* Ad slot #4: Display Banner 300x250 right below the 3D Podium */}
+      <div className="px-4 sm:px-6">
+        <AdSlot config={adMiddleConfig} copy={copy.ads} />
+      </div>
 
       {/* 6. Rising Contenders */}
       <section id="rising" className="relative scroll-mt-24 px-4 py-14 sm:px-6">

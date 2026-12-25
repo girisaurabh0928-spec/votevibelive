@@ -1,5 +1,6 @@
 import { createInitialAppState, DEFAULT_AD_SLOTS, DEFAULT_SETTINGS } from '../data/seedData';
 import type { AppState, Language } from '../types';
+import { mergeAdSlotConfigs } from './adSlots';
 import { computeScaledDimensions, detectRegionLanguage } from './votingLogic';
 
 const STATE_KEY = 'votevibelive_state_v1';
@@ -45,10 +46,7 @@ export function loadAppState(): AppState {
       votes: Array.isArray(parsed.votes) ? parsed.votes.slice(0, 300) : [],
       referralVisits: Array.isArray(parsed.referralVisits) ? parsed.referralVisits.slice(0, 300) : [],
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
-      adSlots:
-        Array.isArray(parsed.adSlots) && parsed.adSlots.length === DEFAULT_AD_SLOTS.length
-          ? parsed.adSlots
-          : DEFAULT_AD_SLOTS,
+      adSlots: mergeAdSlotConfigs(DEFAULT_AD_SLOTS, parsed.adSlots),
       adminSecurity: parsed.adminSecurity ?? base.adminSecurity,
       lastVotedByContestant: parsed.lastVotedByContestant ?? {},
       voterToken: typeof parsed.voterToken === 'string' && parsed.voterToken ? parsed.voterToken : base.voterToken,

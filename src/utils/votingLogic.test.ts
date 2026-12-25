@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { INITIAL_CONTESTANTS } from '../data/seedData';
+import { DEFAULT_AD_SLOTS, INITIAL_CONTESTANTS } from '../data/seedData';
 import { translations } from '../data/translations';
 import type { VoteRecord } from '../types';
+import { getAdsterraUnitSpec, mergeAdSlotConfigs } from './adSlots';
 import {
   buildVoteLockId,
   type DeviceFingerprintSignals,
@@ -360,5 +361,57 @@ test('custom viral share messages match exact Hindi and English copy for WhatsAp
   assert.equal(enLinks.whatsapp, `https://wa.me/?text=${encodeURIComponent(enMsg)}`);
   assert.equal(enLinks.twitter, `https://twitter.com/intent/tweet?text=${encodeURIComponent(enMsg)}`);
 });
+
+test('Adsterra active slots map to exact unit keys/dimensions while remaining 7 slots stay preview', () => {
+  const top = getAdsterraUnitSpec('ad-top');
+  assert.equal(top?.kind, 'atOptions');
+  if (top?.kind === 'atOptions') {
+    assert.equal(top.key, 'b19a1effe01b0284cd4ee08db74ff0d8');
+    assert.equal(top.width, 320);
+    assert.equal(top.height, 50);
+    assert.equal(top.scriptSrc, 'https://bicea.org/22/b19a1effe01b0284cd4ee08db74ff0d8');
+  }
+
+  const voteTop = getAdsterraUnitSpec('ad-vote-top');
+  assert.equal(voteTop?.kind, 'atOptions');
+  if (voteTop?.kind === 'atOptions') {
+    assert.equal(voteTop.key, 'b19a1effe01b0284cd4ee08db74ff0d8');
+    assert.equal(voteTop.width, 320);
+    assert.equal(voteTop.height, 50);
+  }
+
+  const voteMiddle = getAdsterraUnitSpec('ad-vote-middle');
+  assert.equal(voteMiddle?.kind, 'native');
+  if (voteMiddle?.kind === 'native') {
+    assert.equal(voteMiddle.key, '2c5c84d408c760dad90ec029421835bd');
+    assert.equal(voteMiddle.containerId, 'container-2c5c84d408c760dad90ec029421835bd');
+    assert.equal(voteMiddle.scriptSrc, 'https://bicea.org/21/2c5c84d408c760dad90ec029421835bd');
+  }
+
+  const middle = getAdsterraUnitSpec('ad-middle');
+  assert.equal(middle?.kind, 'atOptions');
+  if (middle?.kind === 'atOptions') {
+    assert.equal(middle.key, '438efdd749e0c3e6b7641d9fc5c7ca35');
+    assert.equal(middle.width, 300);
+    assert.equal(middle.height, 250);
+    assert.equal(middle.scriptSrc, 'https://bicea.org/22/438efdd749e0c3e6b7641d9fc5c7ca35');
+  }
+
+  // Remaining 7 slots stay preview/null until configured
+  for (const id of ['ad-prize', 'ad-category', 'ad-leaderboard', 'ad-rising', 'ad-how', 'ad-bottom', 'ad-footer'] as const) {
+    assert.equal(getAdsterraUnitSpec(id), null);
+  }
+
+  // Saved empty preview defaults upgrade to Adsterra while explicit disabled/adsense stays respected
+  const merged = mergeAdSlotConfigs(DEFAULT_AD_SLOTS, [
+    { id: 'ad-top', network: 'preview', unitId: '', enabled: true },
+    { id: 'ad-middle', network: 'disabled', unitId: '', enabled: false },
+    { id: 'ad-prize', network: 'adsense', unitId: 'ca-pub-test', enabled: true },
+  ]);
+  assert.equal(merged.find((s) => s.id === 'ad-top')?.network, 'adsterra');
+  assert.equal(merged.find((s) => s.id === 'ad-middle')?.network, 'disabled');
+  assert.equal(merged.find((s) => s.id === 'ad-prize')?.network, 'adsense');
+});
+
 
 

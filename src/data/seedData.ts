@@ -18,12 +18,12 @@ export const DEFAULT_SETTINGS: CompetitionSettings = {
 };
 
 export const DEFAULT_AD_SLOTS: AdSlotConfig[] = [
-  { id: 'ad-top', labelKey: 'ad-top', network: 'preview', unitId: '', enabled: true },
-  { id: 'ad-vote-top', labelKey: 'ad-vote-top', network: 'preview', unitId: '', enabled: true },
-  { id: 'ad-vote-middle', labelKey: 'ad-vote-middle', network: 'preview', unitId: '', enabled: true },
+  { id: 'ad-top', labelKey: 'ad-top', network: 'adsterra', unitId: 'b19a1effe01b0284cd4ee08db74ff0d8', enabled: true },
+  { id: 'ad-vote-top', labelKey: 'ad-vote-top', network: 'adsterra', unitId: 'b19a1effe01b0284cd4ee08db74ff0d8', enabled: true },
+  { id: 'ad-vote-middle', labelKey: 'ad-vote-middle', network: 'adsterra', unitId: '2c5c84d408c760dad90ec029421835bd', enabled: true },
   { id: 'ad-prize', labelKey: 'ad-prize', network: 'preview', unitId: '', enabled: true },
   { id: 'ad-category', labelKey: 'ad-category', network: 'preview', unitId: '', enabled: true },
-  { id: 'ad-middle', labelKey: 'ad-middle', network: 'preview', unitId: '', enabled: true },
+  { id: 'ad-middle', labelKey: 'ad-middle', network: 'adsterra', unitId: '438efdd749e0c3e6b7641d9fc5c7ca35', enabled: true },
   { id: 'ad-leaderboard', labelKey: 'ad-leaderboard', network: 'preview', unitId: '', enabled: true },
   { id: 'ad-rising', labelKey: 'ad-rising', network: 'preview', unitId: '', enabled: true },
   { id: 'ad-how', labelKey: 'ad-how', network: 'preview', unitId: '', enabled: true },

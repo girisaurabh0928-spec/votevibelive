@@ -26,6 +26,7 @@ import type {
   ReferralVisit,
   VoteRecord,
 } from '../types';
+import { mergeAdSlotConfigs } from './adSlots';
 import { buildVoteLockId, VOTE_ALREADY_LOCKED_ERROR } from './antiCheat';
 import { POINTS_PER_VOTE } from './votingLogic';
 
@@ -190,21 +191,7 @@ export function subscribeAdSlots(
     doc(db, COLLECTIONS.config, 'adSlots'),
     (snap) => {
       const raw = snap.exists() ? (snap.data() as { items?: AdSlotConfig[] }).items : null;
-      if (!Array.isArray(raw) || raw.length === 0) {
-        onData(DEFAULT_AD_SLOTS);
-        return;
-      }
-      const savedById = new Map<string, AdSlotConfig>();
-      for (const item of raw) {
-        if (item && typeof item.id === 'string') {
-          savedById.set(item.id, item);
-        }
-      }
-      const merged = DEFAULT_AD_SLOTS.map((def) => {
-        const saved = savedById.get(def.id);
-        return saved ? { ...def, ...saved } : def;
-      });
-      onData(merged);
+      onData(mergeAdSlotConfigs(DEFAULT_AD_SLOTS, raw));
     },
     (error) => {
       const info = handleFirestoreError(error, OperationType.GET, `${COLLECTIONS.config}/adSlots`);

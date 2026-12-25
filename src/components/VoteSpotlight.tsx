@@ -306,9 +306,9 @@ export function VoteSpotlight({
           </div>
         </TiltCard>
 
-        {/* Policy-Safe Native Advertisement Container (#ad-vote-middle) below photo */}
-        <div className="my-8">
-          <AdSlot config={adVoteMiddleConfig} copy={copy.ads} />
+        {/* Policy-Safe Native Advertisement Container (#ad-vote-middle) above Vote button with 16px safe spacing */}
+        <div className="mt-6 mb-4">
+          <AdSlot config={adVoteMiddleConfig} copy={copy.ads} className="my-0" />
         </div>
 
         {/* Safely Spaced Action & Share Card */}

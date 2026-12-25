@@ -1,9 +1,8 @@
 import { Search, Share2 } from 'lucide-react';
 import { CATEGORY_IDS } from '../data/translations';
 import type { TranslationDict } from '../data/translations';
-import type { AdSlotConfig, CategoryId, Contestant, Language } from '../types';
+import type { CategoryId, Contestant, Language } from '../types';
 import { formatVoteCount } from '../utils/votingLogic';
-import { AdSlot } from './AdSlot';
 import { ContestantArtwork } from './ContestantArtwork';
 import { TiltCard } from './TiltCard';
 
@@ -17,7 +16,6 @@ interface ContestantGridProps {
   onSelectCategory: (cat: CategoryId) => void;
   onSearchChange: (q: string) => void;
   onOpenVoteModal: (contestant: Contestant) => void;
-  adMiddleConfig: AdSlotConfig;
 }
 
 export function ContestantGrid({
@@ -30,11 +28,8 @@ export function ContestantGrid({
   onSelectCategory,
   onSearchChange,
   onOpenVoteModal,
-  adMiddleConfig,
 }: ContestantGridProps) {
   const realContestants = contestants.filter((c) => !c.isOpenSlot);
-  const firstBatch = realContestants.slice(0, 6);
-  const secondBatch = realContestants.slice(6);
 
   const renderCard = (c: Contestant) => {
     const rank = rankMap.get(c.id);
@@ -210,21 +205,8 @@ export function ContestantGrid({
         ) : (
           <>
             <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {firstBatch.map(renderCard)}
+              {realContestants.map(renderCard)}
             </div>
-
-            {/* Ad slot #4: Between contestant cards — cleanly separated */}
-            {secondBatch.length > 0 && (
-              <div className="py-2">
-                <AdSlot config={adMiddleConfig} copy={copy.ads} />
-              </div>
-            )}
-
-            {secondBatch.length > 0 && (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {secondBatch.map(renderCard)}
-              </div>
-            )}
           </>
         )}
       </div>
